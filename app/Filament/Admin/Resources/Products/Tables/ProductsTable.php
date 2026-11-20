@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Filament\Admin\Resources\Products\Tables;
+
+use App\Models\Product;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteBulkAction;
+use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\ViewAction;
+use Filament\Tables\Columns\BadgeColumn;
+use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TrashedFilter;
+use Filament\Tables\Table;
+
+class ProductsTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('sku')
+                    ->label('SKU')
+                    ->searchable()
+                    ->sortable(),
+
+                TextColumn::make('name')
+                    ->searchable()
+                    ->sortable()
+                    ->limit(40),
+
+                TextColumn::make('category.name')
+                    ->label('Kategori')
+                    ->searchable()
+                    ->sortable(),
+
+                TextColumn::make('unit.name')
+                    ->label('Satuan')
+                    ->sortable(),
+
+                TextColumn::make('min_stock')
+                    ->label('Min Stok')
+                    ->numeric()
+                    ->sortable(),
+
+                TextColumn::make('price')
+                    ->label('Harga')
+                    ->money('IDR')
+                    ->sortable(),
+
+                TextColumn::make('stock.qty_available')
+                    ->label('Stok Tersedia')
+                    ->numeric()
+                    ->sortable()
+                    ->color(fn ($state, Product $record) => $state < $record->min_stock ? 'danger' : 'success')
+                    ->weight(fn ($state, Product $record) => $state < $record->min_stock ? 'bold' : 'normal'),
+
+                BadgeColumn::make('is_low_stock')
+                    ->label('Status Stok')
+                    ->colors([
+                        'danger' => true,
+                        'success' => false,
+                    ])
+                    ->formatStateUsing(fn (bool $state) => $state ? 'Low Stock' : 'OK')
+                    ->visible(fn (Product $record) => $record->stock !== null),
+
+                ImageColumn::make('image')
+                    ->label('Gambar')
+                    ->circular()
+                    ->size(40),
+
+                TextColumn::make('created_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('updated_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('deleted_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                TrashedFilter::make(),
+                SelectFilter::make('category_id')
+                    ->label('Kategori')
+                    ->relationship('category', 'name')
+                    ->searchable()
+                    ->preload(),
+                SelectFilter::make('unit_id')
+                    ->label('Satuan')
+                    ->relationship('unit', 'name')
+                    ->searchable()
+                    ->preload(),
+                SelectFilter::make('is_low_stock')
+                    ->label('Status Stok')
+                    ->options([
+                        '1' => 'Low Stock',
+                        '0' => 'Normal',
+                    ])
+                    ->query(fn ($query, $value) => $query->whereHas('stock', fn ($q) => 
+                        $value === '1' 
+                            ? $q->whereRaw('qty_available < min_stock') 
+                            : $q->whereRaw('qty_available >= min_stock')
+                    )),
+            ])
+            ->recordActions([
+                ViewAction::make(),
+                EditAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                    ForceDeleteBulkAction::make(),
+                    RestoreBulkAction::make(),
+                ]),
+            ]);
+    }
+}
