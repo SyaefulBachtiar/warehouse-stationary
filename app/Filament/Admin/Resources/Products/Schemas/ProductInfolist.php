@@ -3,10 +3,9 @@
 namespace App\Filament\Admin\Resources\Products\Schemas;
 
 use App\Models\Product;
-use Filament\Infolists\Components\BadgeEntry;
 use Filament\Infolists\Components\ImageEntry;
-use Filament\Infolists\Components\Section;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
 class ProductInfolist
@@ -19,7 +18,7 @@ class ProductInfolist
                     ->columns(2)
                     ->schema([
                         TextEntry::make('sku')
-                            ->label('SKU'),
+                            ->label('Kode Barang'),
                         TextEntry::make('name')
                             ->label('Nama Produk'),
                         TextEntry::make('category.name')
@@ -30,7 +29,7 @@ class ProductInfolist
                             ->label('Stok Minimum')
                             ->numeric(),
                         TextEntry::make('price')
-                            ->label('Harga Jual')
+                            ->label('Harga Beli')
                             ->money('IDR'),
                     ]),
 
@@ -42,12 +41,10 @@ class ProductInfolist
                             ->numeric()
                             ->color(fn ($state, Product $record) => $state < $record->min_stock ? 'danger' : 'success')
                             ->weight(fn ($state, Product $record) => $state < $record->min_stock ? 'bold' : 'normal'),
-                        BadgeEntry::make('is_low_stock')
+                        TextEntry::make('is_low_stock')
                             ->label('Status')
-                            ->colors([
-                                'danger' => true,
-                                'success' => false,
-                            ])
+                            ->badge()
+                            ->color(fn (bool $state) => $state ? 'danger' : 'success')
                             ->formatStateUsing(fn (bool $state) => $state ? 'Low Stock' : 'OK'),
                     ]),
 

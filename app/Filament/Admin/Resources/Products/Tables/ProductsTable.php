@@ -21,9 +21,17 @@ class ProductsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->query(
+                Product::query()->with(['category', 'unit', 'stock'])
+            )
             ->columns([
+                ImageColumn::make('image')
+                    ->label('Gambar')
+                    ->circular()
+                    ->size(40),
+
                 TextColumn::make('sku')
-                    ->label('SKU')
+                    ->label('Kode Barang')
                     ->searchable()
                     ->sortable(),
 
@@ -39,6 +47,7 @@ class ProductsTable
 
                 TextColumn::make('unit.name')
                     ->label('Satuan')
+                    ->searchable()
                     ->sortable(),
 
                 TextColumn::make('min_stock')
@@ -47,7 +56,7 @@ class ProductsTable
                     ->sortable(),
 
                 TextColumn::make('price')
-                    ->label('Harga')
+                    ->label('Harga Beli')
                     ->money('IDR')
                     ->sortable(),
 
@@ -55,8 +64,8 @@ class ProductsTable
                     ->label('Stok Tersedia')
                     ->numeric()
                     ->sortable()
-                    ->color(fn ($state, Product $record) => $state < $record->min_stock ? 'danger' : 'success')
-                    ->weight(fn ($state, Product $record) => $state < $record->min_stock ? 'bold' : 'normal'),
+                    ->color(fn ($state, ?Product $record) => $record && $state < ($record->min_stock ?? 0) ? 'danger' : 'success')
+                    ->weight(fn ($state, ?Product $record) => $record && $state < ($record->min_stock ?? 0) ? 'bold' : 'normal'),
 
                 BadgeColumn::make('is_low_stock')
                     ->label('Status Stok')
@@ -65,12 +74,7 @@ class ProductsTable
                         'success' => false,
                     ])
                     ->formatStateUsing(fn (bool $state) => $state ? 'Low Stock' : 'OK')
-                    ->visible(fn (Product $record) => $record->stock !== null),
-
-                ImageColumn::make('image')
-                    ->label('Gambar')
-                    ->circular()
-                    ->size(40),
+                    ->visible(fn (?Product $record) => $record?->stock !== null),
 
                 TextColumn::make('created_at')
                     ->dateTime()
@@ -121,6 +125,8 @@ class ProductsTable
                     ForceDeleteBulkAction::make(),
                     RestoreBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->paginated([10, 25, 50, 100, 'all'])
+            ->defaultPaginationPageOption(25);
     }
 }

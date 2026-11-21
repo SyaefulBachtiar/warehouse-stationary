@@ -18,9 +18,10 @@
 - [x] StockOutResource (repeater + approve flow + validasi stok → decrement stock)
 
 ## Phase 4: Dashboard & Reporting
-- [ ] LowStockWidget
-- [ ] RecentActivityWidget
-- [ ] StockSummaryWidget / StockReport page
+- [x] LowStockWidget
+- [x] RecentActivityWidget
+- [x] StockSummaryWidget
+- [x] StockReport page
 
 ## Phase 5: Polish
 - [ ] Policy/Permission (Filament Shield)
@@ -36,5 +37,5 @@
 
 ---
 
-**Current**: Phase 4 - Dashboard & Reporting
-**Next**: Create LowStockWidget, StockSummaryWidget, StockReport page
+**Current**: Phase 4 - Dashboard & Reporting ✅ COMPLETE
+**Next**: Phase 5 - Polish (Policy, Audit trail, Tests, Production seeder)

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Category;
+use App\Models\Unit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -17,6 +19,29 @@ class Product extends Model
         'price' => 'decimal:2',
         'min_stock' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $product) {
+            if (empty($product->sku)) {
+                $category = Category::find($product->category_id);
+                $unit = Unit::find($product->unit_id);
+                
+                $catCode = $category ? strtoupper(substr($category->code ?? $category->name, 0, 3)) : 'PRD';
+                $unitCode = $unit ? strtoupper(substr($unit->code ?? $unit->name, 0, 3)) : 'PCS';
+                
+                $latest = self::where('sku', 'like', "{$catCode}-{$unitCode}-%")
+                    ->latest('id')
+                    ->first();
+                
+                $sequence = $latest 
+                    ? (int)explode('-', $latest->sku)[2] + 1 
+                    : 1;
+                
+                $product->sku = sprintf('%s-%s-%04d', $catCode, $unitCode, $sequence);
+            }
+        });
+    }
 
     public function category()
     {

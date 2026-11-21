@@ -16,11 +16,12 @@ class ProductForm
         return $schema
             ->components([
                 TextInput::make('sku')
-                    ->label('SKU')
-                    ->required()
+                    ->label('Kode Barang')
                     ->unique(ignoreRecord: true)
                     ->maxLength(50)
-                    ->helperText('Unique product code'),
+                    ->disabled()
+                    ->dehydrated()
+                    ->helperText('Auto-generated: KAT-SAT-XXXX'),
 
                 TextInput::make('name')
                     ->required()
@@ -64,14 +65,14 @@ class ProductForm
                     ->helperText('Perkiraan otomatis jika stok di bawah ini'),
 
                 TextInput::make('price')
-                    ->label('Harga Jual')
+                    ->label('Harga Beli')
                     ->required()
                     ->numeric()
                     ->default(0)
                     ->minValue(0)
                     ->step(100)
                     ->prefix('Rp')
-                    ->helperText('Harga satuan'),
+                    ->helperText('Harga beli satuan'),
 
                 FileUpload::make('image')
                     ->label('Gambar Produk')
