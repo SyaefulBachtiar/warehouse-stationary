@@ -7,6 +7,7 @@ use App\Models\Unit;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
 class ProductForm
@@ -83,6 +84,17 @@ class ProductForm
                     ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                     ->columnSpanFull()
                     ->helperText('Max 2MB, format: JPG, PNG, WebP'),
+
+                Section::make('Stok')
+                    ->schema([
+                        TextInput::make('stock.qty_available')
+                            ->label('Stok Tersedia')
+                            ->numeric()
+                            ->default(0)
+                            ->minValue(0)
+                            ->helperText('Jumlah stok fisik yang tersedia'),
+                    ])
+                    ->collapsible(),
             ]);
     }
 }

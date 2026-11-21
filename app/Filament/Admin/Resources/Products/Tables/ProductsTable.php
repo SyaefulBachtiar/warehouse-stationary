@@ -15,6 +15,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class ProductsTable
 {
@@ -63,6 +64,7 @@ class ProductsTable
                 TextColumn::make('stock.qty_available')
                     ->label('Stok Tersedia')
                     ->numeric()
+                    ->default(0)
                     ->sortable()
                     ->color(fn ($state, ?Product $record) => $record && $state < ($record->min_stock ?? 0) ? 'danger' : 'success')
                     ->weight(fn ($state, ?Product $record) => $record && $state < ($record->min_stock ?? 0) ? 'bold' : 'normal'),
@@ -73,8 +75,7 @@ class ProductsTable
                         'danger' => true,
                         'success' => false,
                     ])
-                    ->formatStateUsing(fn (bool $state) => $state ? 'Low Stock' : 'OK')
-                    ->visible(fn (?Product $record) => $record?->stock !== null),
+                    ->formatStateUsing(fn (bool $state) => $state ? 'Low Stock' : 'OK'),
 
                 TextColumn::make('created_at')
                     ->dateTime()
@@ -93,27 +94,37 @@ class ProductsTable
             ])
             ->filters([
                 TrashedFilter::make(),
+
                 SelectFilter::make('category_id')
                     ->label('Kategori')
                     ->relationship('category', 'name')
                     ->searchable()
                     ->preload(),
+
                 SelectFilter::make('unit_id')
                     ->label('Satuan')
                     ->relationship('unit', 'name')
                     ->searchable()
                     ->preload(),
+
                 SelectFilter::make('is_low_stock')
                     ->label('Status Stok')
                     ->options([
                         '1' => 'Low Stock',
                         '0' => 'Normal',
                     ])
-                    ->query(fn ($query, $value) => $query->whereHas('stock', fn ($q) => 
-                        $value === '1' 
-                            ? $q->whereRaw('qty_available < min_stock') 
-                            : $q->whereRaw('qty_available >= min_stock')
-                    )),
+                    ->query(function (Builder $query, array $data): Builder {
+                        $value = $data['value'] ?? null;
+
+                        // "All": jangan filter apa pun
+                        if ($value === null || $value === '') {
+                            return $query;
+                        }
+
+                        return $query->whereHas('stock', fn (Builder $q) => $value === '1'
+                            ? $q->whereColumn('stocks.qty_available', '<', 'products.min_stock')
+                            : $q->whereColumn('stocks.qty_available', '>=', 'products.min_stock'));
+                    }),
             ])
             ->recordActions([
                 ViewAction::make(),
@@ -126,7 +137,6 @@ class ProductsTable
                     RestoreBulkAction::make(),
                 ]),
             ])
-            ->paginated([10, 25, 50, 100, 'all'])
-            ->defaultPaginationPageOption(25);
+            ->paginated([10, 25, 50, 100, 'all']);
     }
 }
