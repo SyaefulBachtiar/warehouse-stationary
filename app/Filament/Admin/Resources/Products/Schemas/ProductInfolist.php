@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Resources\Products\Schemas;
 
 use App\Models\Product;
+use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -23,8 +24,25 @@ class ProductInfolist
                             ->label('Nama Produk'),
                         TextEntry::make('category.name')
                             ->label('Kategori'),
-                        TextEntry::make('unit.name')
-                            ->label('Satuan'),
+                        TextEntry::make('unit')
+                            ->label('Satuan')
+                            ->badge()
+                            ->color(fn (string $state): string => match ($state) {
+                                'pcs' => 'primary',
+                                'box' => 'success',
+                                'rim' => 'warning',
+                                'pack' => 'info',
+                                'set' => 'gray',
+                                default => 'gray',
+                            })
+                            ->formatStateUsing(fn (string $state): string => match ($state) {
+                                'pcs' => 'Pieces',
+                                'box' => 'Box',
+                                'rim' => 'Rim',
+                                'pack' => 'Pack',
+                                'set' => 'Set',
+                                default => $state,
+                            }),
                         TextEntry::make('min_stock')
                             ->label('Stok Minimum')
                             ->numeric(),
@@ -34,18 +52,41 @@ class ProductInfolist
                     ]),
 
                 Section::make('Stok')
-                    ->columns(2)
+                    ->columns(3)
                     ->schema([
-                        TextEntry::make('stock.qty_available')
-                            ->label('Tersedia')
+                        TextEntry::make('stock')
+                            ->label('Stok Tersedia')
                             ->numeric()
-                            ->color(fn ($state, Product $record) => $state < $record->min_stock ? 'danger' : 'success')
-                            ->weight(fn ($state, Product $record) => $state < $record->min_stock ? 'bold' : 'normal'),
-                        TextEntry::make('is_low_stock')
-                            ->label('Status')
+                            ->color(fn (?Product $record): string => match (true) {
+                                $record?->isOutOfStock => 'danger',
+                                $record?->isLowStock => 'warning',
+                                default => 'success',
+                            })
+                            ->weight(fn (?Product $record): string => match (true) {
+                                $record?->isOutOfStock => 'bold',
+                                $record?->isLowStock => 'bold',
+                                default => 'normal',
+                            }),
+                        TextEntry::make('isLowStock')
+                            ->label('Status Stok')
                             ->badge()
-                            ->color(fn (bool $state) => $state ? 'danger' : 'success')
-                            ->formatStateUsing(fn (bool $state) => $state ? 'Low Stock' : 'OK'),
+                            ->color(fn (bool $state, ?Product $record): string => match (true) {
+                                $record?->isOutOfStock => 'danger',
+                                $record?->isLowStock => 'warning',
+                                default => 'success',
+                            })
+                            ->formatStateUsing(fn (bool $state, ?Product $record): string => match (true) {
+                                $record?->isOutOfStock => 'Out of Stock',
+                                $record?->isLowStock => 'Low Stock',
+                                default => 'Normal',
+                            }),
+                        IconEntry::make('isOutOfStock')
+                            ->label('Out of Stock')
+                            ->boolean()
+                            ->trueIcon('heroicon-o-x-circle')
+                            ->falseIcon('heroicon-o-check-circle')
+                            ->trueColor('danger')
+                            ->falseColor('success'),
                     ]),
 
                 Section::make('Gambar')
@@ -55,7 +96,7 @@ class ProductInfolist
                             ->height(200)
                             ->placeholder('Tidak ada gambar'),
                     ])
-                    ->visible(fn (Product $record) => $record->image !== null),
+                    ->visible(fn (?Product $record) => $record?->image !== null),
 
                 Section::make('Timestamp')
                     ->columns(3)

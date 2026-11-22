@@ -5,13 +5,8 @@ namespace Database\Seeders;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
-use App\Models\Stock;
-use App\Models\StockIn;
-use App\Models\StockInItem;
-use App\Models\StockOut;
-use App\Models\StockOutItem;
+use App\Models\StockMovement;
 use App\Models\Supplier;
-use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -28,7 +23,7 @@ class DatabaseSeeder extends Seeder
 
         // Create master data
         $this->createMasterData();
-        
+
         // Create transactions with stock updates
         $this->createTransactions($admin);
     }
@@ -45,18 +40,6 @@ class DatabaseSeeder extends Seeder
         ];
         foreach ($categories as $cat) {
             Category::firstOrCreate(['slug' => $cat['slug']], $cat);
-        }
-
-        // Units
-        $units = [
-            ['name' => 'Pieces', 'code' => 'pcs'],
-            ['name' => 'Box', 'code' => 'box'],
-            ['name' => 'Rim', 'code' => 'rim'],
-            ['name' => 'Pack', 'code' => 'pack'],
-            ['name' => 'Set', 'code' => 'set'],
-        ];
-        foreach ($units as $unit) {
-            Unit::firstOrCreate(['code' => $unit['code']], $unit);
         }
 
         // Suppliers
@@ -79,51 +62,45 @@ class DatabaseSeeder extends Seeder
             Customer::firstOrCreate(['name' => $cust['name']], $cust);
         }
 
-        // Products - use slugs for category, codes for unit
+        // Products - use slugs for category
         $products = [
-            ['sku' => 'PRD-00001', 'name' => 'Pulpen Standard Hitam', 'category_slug' => 'atk', 'unit_code' => 'pcs', 'min_stock' => 50, 'price' => 2500],
-            ['sku' => 'PRD-00002', 'name' => 'Pulpen Gel Biru', 'category_slug' => 'atk', 'unit_code' => 'pcs', 'min_stock' => 30, 'price' => 5000],
-            ['sku' => 'PRD-00003', 'name' => 'Pensil 2B', 'category_slug' => 'atk', 'unit_code' => 'pcs', 'min_stock' => 100, 'price' => 1500],
-            ['sku' => 'PRD-00004', 'name' => 'Penghapus Putih', 'category_slug' => 'atk', 'unit_code' => 'pcs', 'min_stock' => 50, 'price' => 2000],
-            ['sku' => 'PRD-00005', 'name' => 'Penggaris 30cm', 'category_slug' => 'atk', 'unit_code' => 'pcs', 'min_stock' => 20, 'price' => 3500],
-            ['sku' => 'PRD-00006', 'name' => 'Kertas A4 70gsm', 'category_slug' => 'kertas', 'unit_code' => 'rim', 'min_stock' => 20, 'price' => 45000],
-            ['sku' => 'PRD-00007', 'name' => 'Kertas A4 80gsm', 'category_slug' => 'kertas', 'unit_code' => 'rim', 'min_stock' => 15, 'price' => 55000],
-            ['sku' => 'PRD-00008', 'name' => 'Kertas F4 70gsm', 'category_slug' => 'kertas', 'unit_code' => 'rim', 'min_stock' => 10, 'price' => 50000],
-            ['sku' => 'PRD-00009', 'name' => 'Map Plastik', 'category_slug' => 'perlengkapan-kantor', 'unit_code' => 'pcs', 'min_stock' => 30, 'price' => 3000],
-            ['sku' => 'PRD-00010', 'name' => 'Map Kertas', 'category_slug' => 'perlengkapan-kantor', 'unit_code' => 'pcs', 'min_stock' => 40, 'price' => 1500],
-            ['sku' => 'PRD-00011', 'name' => 'Amplop Coklat', 'category_slug' => 'perlengkapan-kantor', 'unit_code' => 'pack', 'min_stock' => 25, 'price' => 12000],
-            ['sku' => 'PRD-00012', 'name' => 'Tinta Printer Hitam', 'category_slug' => 'tinta-toner', 'unit_code' => 'pcs', 'min_stock' => 10, 'price' => 85000],
-            ['sku' => 'PRD-00013', 'name' => 'Tinta Printer Warna', 'category_slug' => 'tinta-toner', 'unit_code' => 'pcs', 'min_stock' => 10, 'price' => 120000],
-            ['sku' => 'PRD-00014', 'name' => 'Spidol Permanen', 'category_slug' => 'atk', 'unit_code' => 'pcs', 'min_stock' => 30, 'price' => 4000],
-            ['sku' => 'PRD-00015', 'name' => 'Spidol Whiteboard', 'category_slug' => 'atk', 'unit_code' => 'pcs', 'min_stock' => 20, 'price' => 6000],
-            ['sku' => 'PRD-00016', 'name' => 'Stabilo', 'category_slug' => 'atk', 'unit_code' => 'pcs', 'min_stock' => 40, 'price' => 3500],
-            ['sku' => 'PRD-00017', 'name' => 'Correction Tape', 'category_slug' => 'atk', 'unit_code' => 'pcs', 'min_stock' => 30, 'price' => 5000],
-            ['sku' => 'PRD-00018', 'name' => 'Gunting Kecil', 'category_slug' => 'perlengkapan-kantor', 'unit_code' => 'pcs', 'min_stock' => 15, 'price' => 12000],
-            ['sku' => 'PRD-00019', 'name' => 'Lem Stik', 'category_slug' => 'perlengkapan-kantor', 'unit_code' => 'pcs', 'min_stock' => 30, 'price' => 8000],
-            ['sku' => 'PRD-00020', 'name' => 'Stapler Kecil', 'category_slug' => 'perlengkapan-kantor', 'unit_code' => 'pcs', 'min_stock' => 10, 'price' => 25000],
+            ['sku' => 'PRD-0001', 'name' => 'Pulpen Standard Hitam', 'category_slug' => 'atk', 'min_stock' => 50, 'price' => 2500],
+            ['sku' => 'PRD-0002', 'name' => 'Pulpen Gel Biru', 'category_slug' => 'atk', 'min_stock' => 30, 'price' => 5000],
+            ['sku' => 'PRD-0003', 'name' => 'Pensil 2B', 'category_slug' => 'atk', 'min_stock' => 100, 'price' => 1500],
+            ['sku' => 'PRD-0004', 'name' => 'Penghapus Putih', 'category_slug' => 'atk', 'min_stock' => 50, 'price' => 2000],
+            ['sku' => 'PRD-0005', 'name' => 'Penggaris 30cm', 'category_slug' => 'atk', 'min_stock' => 20, 'price' => 3500],
+            ['sku' => 'PRD-0006', 'name' => 'Kertas A4 70gsm', 'category_slug' => 'kertas', 'min_stock' => 20, 'price' => 45000],
+            ['sku' => 'PRD-0007', 'name' => 'Kertas A4 80gsm', 'category_slug' => 'kertas', 'min_stock' => 15, 'price' => 55000],
+            ['sku' => 'PRD-0008', 'name' => 'Kertas F4 70gsm', 'category_slug' => 'kertas', 'min_stock' => 10, 'price' => 50000],
+            ['sku' => 'PRD-0009', 'name' => 'Map Plastik', 'category_slug' => 'perlengkapan-kantor', 'min_stock' => 30, 'price' => 3000],
+            ['sku' => 'PRD-0010', 'name' => 'Map Kertas', 'category_slug' => 'perlengkapan-kantor', 'min_stock' => 40, 'price' => 1500],
+            ['sku' => 'PRD-0011', 'name' => 'Amplop Coklat', 'category_slug' => 'perlengkapan-kantor', 'min_stock' => 25, 'price' => 12000],
+            ['sku' => 'PRD-0012', 'name' => 'Tinta Printer Hitam', 'category_slug' => 'tinta-toner', 'min_stock' => 10, 'price' => 85000],
+            ['sku' => 'PRD-0013', 'name' => 'Tinta Printer Warna', 'category_slug' => 'tinta-toner', 'min_stock' => 10, 'price' => 120000],
+            ['sku' => 'PRD-0014', 'name' => 'Spidol Permanen', 'category_slug' => 'atk', 'min_stock' => 30, 'price' => 4000],
+            ['sku' => 'PRD-0015', 'name' => 'Spidol Whiteboard', 'category_slug' => 'atk', 'min_stock' => 20, 'price' => 6000],
+            ['sku' => 'PRD-0016', 'name' => 'Stabilo', 'category_slug' => 'atk', 'min_stock' => 40, 'price' => 3500],
+            ['sku' => 'PRD-0017', 'name' => 'Correction Tape', 'category_slug' => 'atk', 'min_stock' => 30, 'price' => 5000],
+            ['sku' => 'PRD-0018', 'name' => 'Gunting Kecil', 'category_slug' => 'perlengkapan-kantor', 'min_stock' => 15, 'price' => 12000],
+            ['sku' => 'PRD-0019', 'name' => 'Lem Stik', 'category_slug' => 'perlengkapan-kantor', 'min_stock' => 30, 'price' => 8000],
+            ['sku' => 'PRD-0020', 'name' => 'Stapler Kecil', 'category_slug' => 'perlengkapan-kantor', 'min_stock' => 10, 'price' => 25000],
         ];
 
         foreach ($products as $prod) {
             $category = Category::where('slug', $prod['category_slug'])->first();
-            $unit = Unit::where('code', $prod['unit_code'])->first();
-            
+
             Product::firstOrCreate(
                 ['sku' => $prod['sku']],
                 [
                     'name' => $prod['name'],
                     'category_id' => $category->id,
-                    'unit_id' => $unit->id,
                     'min_stock' => $prod['min_stock'],
                     'price' => $prod['price'],
+                    'stock' => 0,
                     'image' => null,
                 ]
             );
         }
-
-        // Initialize stock for all products (0 initially)
-        Product::all()->each(fn ($p) => 
-            Stock::firstOrCreate(['product_id' => $p->id], ['qty_available' => 0, 'qty_reserved' => 0])
-        );
     }
 
     private function createTransactions(User $admin): void
@@ -132,69 +109,56 @@ class DatabaseSeeder extends Seeder
         $suppliers = Supplier::all();
         $customers = Customer::all();
 
-        // Create 5 StockIn with items
-        for ($i = 1; $i <= 5; $i++) {
+        // Create 20 StockIn movements (initial stock)
+        for ($i = 1; $i <= 20; $i++) {
             $date = now()->subDays(rand(1, 60));
-            $stockIn = StockIn::create([
-                'code' => 'IN-' . $date->format('Ymd') . '-' . str_pad($i, 4, '0', STR_PAD_LEFT),
-                'supplier_id' => $suppliers->random()->id,
+            $product = $products->random();
+            $qty = rand(10, 100);
+            $unitPrice = $product->price * rand(80, 100) / 100;
+
+            $movement = StockMovement::create([
+                'product_id' => $product->id,
+                'type' => 'in',
+                'qty' => $qty,
+                'unit_price' => round($unitPrice, 2),
                 'date' => $date,
-                'notes' => 'Pembelian rutin bulan ' . $date->format('F'),
-                'created_by' => $admin->id,
+                'reference' => $suppliers->random()->name,
+                'notes' => 'Pembelian rutin bulan '.$date->format('F'),
             ]);
 
-            // Add 3-8 items
-            $selectedProducts = $products->random(rand(3, 8));
-            foreach ($selectedProducts as $product) {
-                $qty = rand(10, 100);
-                $unitPrice = $product->price * rand(80, 100) / 100; // slightly below retail
-                
-                StockInItem::create([
-                    'stock_in_id' => $stockIn->id,
-                    'product_id' => $product->id,
-                    'qty' => $qty,
-                    'unit_price' => round($unitPrice, 2),
-                ]);
-
-                // Update stock
-                $stock = Stock::where('product_id', $product->id)->first();
-                $stock->increment('qty_available', $qty);
-            }
+            // Update product stock
+            $product->increment('stock', $qty);
         }
 
-        // Create 3 StockOut with items
-        for ($i = 1; $i <= 3; $i++) {
+        // Create 10 StockOut movements
+        for ($i = 1; $i <= 10; $i++) {
             $date = now()->subDays(rand(1, 30));
-            $stockOut = StockOut::create([
-                'code' => 'OUT-' . $date->format('Ymd') . '-' . str_pad($i, 4, '0', STR_PAD_LEFT),
-                'customer_id' => $customers->random()->id,
+            $availableProducts = $products->filter(fn ($p) => $p->stock > 0);
+            if ($availableProducts->isEmpty()) {
+                break;
+            }
+
+            $product = $availableProducts->random();
+            $maxQty = min($product->stock, 50);
+            if ($maxQty <= 0) {
+                continue;
+            }
+
+            $qty = rand(1, $maxQty);
+            $unitPrice = $product->price;
+
+            $movement = StockMovement::create([
+                'product_id' => $product->id,
+                'type' => 'out',
+                'qty' => $qty,
+                'unit_price' => $unitPrice,
                 'date' => $date,
-                'notes' => 'Pengiriman ke ' . $customers->random()->name,
-                'created_by' => $admin->id,
+                'reference' => $customers->random()->name,
+                'notes' => 'Pengiriman ke '.$customers->random()->name,
             ]);
 
-            // Add 2-5 items (ensure stock available)
-            $availableProducts = $products->filter(fn ($p) => $p->stock->qty_available > 0);
-            $selectedProducts = $availableProducts->random(min(rand(2, 5), $availableProducts->count()));
-            
-            foreach ($selectedProducts as $product) {
-                $maxQty = min($product->stock->qty_available, 50);
-                if ($maxQty <= 0) continue;
-                
-                $qty = rand(1, $maxQty);
-                $unitPrice = $product->price;
-                
-                StockOutItem::create([
-                    'stock_out_id' => $stockOut->id,
-                    'product_id' => $product->id,
-                    'qty' => $qty,
-                    'unit_price' => $unitPrice,
-                ]);
-
-                // Update stock
-                $stock = Stock::where('product_id', $product->id)->first();
-                $stock->decrement('qty_available', $qty);
-            }
+            // Update product stock
+            $product->decrement('stock', $qty);
         }
     }
 }

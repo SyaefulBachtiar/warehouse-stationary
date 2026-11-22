@@ -1,136 +1,118 @@
-# Warehouse Stationary System - Technical Specification
+# Warehouse Stationary System - Technical Specification (v2.0 Simplified)
 
 ## 1. Overview
-Sistem warehouse sederhana untuk mengelola barang masuk (Stock In) dan barang keluar (Stock Out) dengan 1 admin user via Filament panel.
+Sistem inventaris gudang alat tulis kantor (ATK) yang ringkas, terpadu, dan efisien untuk dikelola oleh 1 admin user via Filament v5.11 panel (Laravel 13, PHP 8.4). 
 
-## 2. Data Models
-
-### 2.1 Master Data
-| Model | Table | Fields |
-|-------|-------|--------|
-| Category | `categories` | id, name, slug, created_at, updated_at |
-| Unit | `units` | id, name, code, created_at, updated_at |
-| Supplier | `suppliers` | id, name, contact, address, created_at, updated_at |
-| Customer | `customers` | id, name, contact, address, created_at, updated_at |
-| Product | `products` | id, sku, name, category_id, unit_id, min_stock, price, image, created_at, updated_at |
-
-### 2.2 Transaction
-| Model | Table | Fields |
-|-------|-------|--------|
-| StockIn | `stock_ins` | id, code, supplier_id, date, notes, status (draft/approved), created_by, approved_by, approved_at, created_at, updated_at |
-| StockInItem | `stock_in_items` | id, stock_in_id, product_id, qty, unit_price, created_at, updated_at |
-| StockOut | `stock_outs` | id, code, customer_id, date, notes, status (draft/approved), created_by, approved_by, approved_at, created_at, updated_at |
-| StockOutItem | `stock_out_items` | id, stock_out_id, product_id, qty, unit_price, created_at, updated_at |
-
-### 2.3 Stock (Materialized/Computed)
-| Model | Table | Fields |
-|-------|-------|--------|
-| Stock | `stocks` | id, product_id, qty_available, qty_reserved, created_at, updated_at |
-
-## 3. Relationships
-- Category `hasMany` Product
-- Unit `hasMany` Product
-- Product `belongsTo` Category, Unit; `hasMany` StockInItem, StockOutItem, Stock
-- Supplier `hasMany` StockIn
-- Customer `hasMany` StockOut
-- StockIn `hasMany` StockInItem; `belongsTo` Supplier, User (created_by, approved_by)
-- StockOut `hasMany` StockOutItem; `belongsTo` Customer, User (created_by, approved_by)
-- Stock `belongsTo` Product
-
-## 4. Business Rules
-
-### Stock In Flow
-1. Admin create StockIn (status: draft)
-2. Add items via Repeater (product, qty, unit_price)
-3. Click "Approve" → system:
-   - Validasi: all items have qty > 0
-   - For each item: `Stock::increment(product_id, qty)` (create if not exists)
-   - Set status = approved, approved_by = auth user, approved_at = now
-4. Cannot edit after approved
-
-### Stock Out Flow
-1. Admin create StockOut (status: draft)
-2. Add items via Repeater (product, qty, unit_price)
-3. Click "Approve" → system:
-   - Validasi: all items have qty > 0
-   - Validasi: `Stock.qty_available >= qty` for each product
-   - If fail: block approve, show error per item
-   - For each item: `Stock::decrement(product_id, qty)`
-   - Set status = approved, approved_by = auth user, approved_at = now
-4. Cannot edit after approved
-
-### Stock Calculation
-- `qty_available` = SUM(StockInItem.qty) - SUM(StockOutItem.qty) per product
-- `qty_reserved` = future use (transfer, adjustment)
-- Real-time: update on approve via Observer/Event
-
-### Low Stock
-- Product considered low stock if `Stock.qty_available < Product.min_stock`
-
-## 5. Filament Resources
-
-### Master (Simple CRUD)
-- CategoryResource
-- UnitResource
-- SupplierResource
-- CustomerResource
-
-### ProductResource
-- Fields: sku, name, category, unit, min_stock, price, image
-- Image: FileUpload → storage/app/public/products
-- Table column: stok tersedia (from Stock relationship)
-- Filter: category, low stock
-
-### StockInResource
-- Form: supplier, date, notes, repeater items (product, qty, unit_price)
-- Actions: Approve (only on draft)
-- Table: code, supplier, date, status, total items, total value
-- After approve: read-only
-
-### StockOutResource
-- Form: customer, date, notes, repeater items (product, qty, unit_price)
-- Actions: Approve (only on draft) — disabled if validation fails
-- Table: code, customer, date, status, total items, total value
-- After approve: read-only
-
-## 6. Dashboard Widgets
-- LowStockWidget: count + list produk < min_stock
-- RecentActivityWidget: 10 transaksi terakhir (in/out)
-- StockSummaryWidget: total produk, total nilai stok
-
-## 7. Permissions
-- Single admin role (Filament default)
-- All resources: view, create, edit (draft only), approve
-
-## 8. Edge Cases
-- Duplicate SKU: unique constraint
-- Approve StockOut melebihi stok: block dengan message detail produk mana kurang
-- Image upload: max 2MB, mimes: jpeg,png,webp
-- Soft delete untuk master data (Category, Unit, Supplier, Customer, Product)
-- Hard delete untuk transaksi (StockIn, StockOut) — hanya jika draft
-
-## 9. API Contracts (Internal - Livewire/Filament)
-No external API. All via Filament actions.
-
-## 10. Seeder Data (Development)
-- 5 Category: ATK, Kertas, Tinta, Perlengkapan, Lainnya
-- 5 Unit: pcs, box, rim, pack, set
-- 3 Supplier, 3 Customer
-- 20 Product dengan stok awal via StockIn seeder
-
-## 11. Testing Scenarios
-- Unit: Stock calculation (increment/decrement)
-- Feature: StockIn approve → stock updated
-- Feature: StockOut approve validasi stok cukup
-- Feature: StockOut approve gagal kalau stok tidak cukup
-- Feature: Cannot edit approved transaction
-
-## 12. File Storage
-- Product images: `storage/app/public/products/{id}/{filename}`
-- Symlink: `php artisan storage:link`
+Sistem berfokus pada kemudahan:
+- Pengelolaan data master ATK (Kategori, Supplier, Customer, Produk).
+- Pencatatan mutasi arus barang masuk (*In*) dan barang keluar (*Out*) secara instan (*direct mutation*).
+- Pemantauan stok *real-time* dan peringatan dini stok menipis (*low stock*).
+- Visibilitas nilai aset pergudangan melalui dashboard analitik dan laporan stok.
 
 ---
 
-**Version**: 1.0
-**Created**: 2024
-**Status**: Draft - Ready for implementation
+## 2. Arsitektur Data Models
+
+Sistem menggunakan **5 model inti** yang ramping (mengeliminasi tabel relasi sekunder yang redundan):
+
+### 2.1 Master Data
+| Model | Table | Fields | Deskripsi |
+|---|---|---|---|
+| **Category** | `categories` | `id`, `name`, `slug`, `deleted_at`, `created_at`, `updated_at` | Kategori ATK (ATK, Kertas, Tinta, dll.) |
+| **Supplier** | `suppliers` | `id`, `name`, `contact`, `address`, `deleted_at`, `created_at`, `updated_at` | Vendor penyedia barang masuk |
+| **Customer** | `customers` | `id`, `name`, `contact`, `address`, `deleted_at`, `created_at`, `updated_at` | Unit kerja / pemesan barang keluar |
+| **Product** | `products` | `id`, `sku`, `name`, `category_id`, `unit`, `min_stock`, `stock`, `price`, `image`, `deleted_at`, `created_at`, `updated_at` | Data produk ATK. Stok disimpan langsung pada kolom `stock` |
+
+> *Catatan Kolom `unit`:* Satuan barang disimpan sebagai teks/enum langsung di kolom `products.unit` (pilihan: `pcs`, `box`, `rim`, `pack`, `set`) tanpa perlu tabel master relasi tersendiri.
+
+### 2.2 Transaksi Mutasi Barang (*Single-Table Ledger*)
+| Model | Table | Fields | Deskripsi |
+|---|---|---|---|
+| **StockMovement** | `stock_movements` | `id`, `product_id`, `type` (`in`/`out`), `qty`, `unit_price`, `date`, `reference`, `notes`, `created_at`, `updated_at` | Kartu mutasi stok. Menyimpan seluruh riwayat keluar-masuk barang |
+
+*Keterangan Field `stock_movements`:*
+- `type`: Jenis mutasi (`in` untuk barang masuk, `out` untuk barang keluar).
+- `reference`: Nama pihak terkait (nama Supplier jika *in*, atau nama Customer/unit jika *out*).
+- `unit_price`: Harga satuan pembelian/pengeluaran barang (opsional).
+
+---
+
+## 3. Relasi Antar Model
+- `Category` **hasMany** `Product`
+- `Product` **belongsTo** `Category`
+- `Product` **hasMany** `StockMovement`
+- `StockMovement` **belongsTo** `Product`
+
+*(Supplier dan Customer berfungsi sebagai master entitas referensi pihak luar yang namanya dapat dipilih/diisi pada field `reference` di mutasi stok).*
+
+---
+
+## 4. Alur Bisnis & Aturan Mutasi Stok (*Business Rules*)
+
+### 4.1 Pencatatan Mutasi Barang
+1. **Mutasi Masuk (`type = 'in'`):**
+   - Mengisi: Produk, Qty, Tanggal, Supplier (`reference`), Harga Satuan, Catatan.
+   - Sistem menyimpan mutasi dan langsung memperbarui stok:  
+     `Product::where('id', $productId)->increment('stock', $qty)`
+2. **Mutasi Keluar (`type = 'out'`):**
+   - Mengisi: Produk, Qty, Tanggal, Customer/Unit (`reference`), Catatan.
+   - **Validasi Ketersediaan:** Sistem memverifikasi `product.stock >= qty`. Jika stok tidak mencukupi, mutasi diblokir dan sistem menampilkan notifikasi kesalahan.
+   - Jika valid: sistem menyimpan mutasi dan langsung memotong stok:  
+     `Product::where('id', $productId)->decrement('stock', $qty)`
+
+### 4.2 Dua Kanal Input Transaksi
+Admin dapat mencatat mutasi melalui dua cara:
+1. **Quick Action (Tabel Produk):** Tombol modal instan "Stock In" dan "Stock Out" langsung pada setiap baris produk. Sangat cepat untuk operasional harian per-barang.
+2. **Menu Mutasi Stok (`StockMovementResource`):** Form standar untuk pencatatan dan monitoring daftar riwayat mutasi lengkap.
+
+### 4.3 Logika Status Stok
+- **Out of Stock (Kritis):** `stock <= 0` &rarr; Label warna *Danger* (Merah).
+- **Low Stock (Peringatan):** `stock > 0` dan `stock <= min_stock` &rarr; Label warna *Warning* (Kuning/Oranye).
+- **Normal (Aman):** `stock > min_stock` &rarr; Label warna *Success* (Hijau).
+
+---
+
+## 5. Modul Filament Admin (Arsitektur v5.11)
+
+### 5.1 Dashboard Analitik
+- **Filter Tanggal Terpadu (`DashboardFilterService`):**
+  - Mengatur `start_date` dan `end_date` yang disimpan pada sesi dan disiarkan via Livewire event (`dashboard-filters-updated`).
+- **Widgets:**
+  1. `StockSummaryWidget`: Total Produk, Total Nilai Aset Stok (`SUM(stock * price)`), Jumlah Low Stock, Jumlah Out of Stock, serta Total Qty/Nilai Masuk & Keluar pada rentang tanggal filter.
+  2. `LowStockWidget`: Tabel produk dengan `stock <= min_stock` yang diurutkan dari persentase stok terkritis.
+  3. `RecentActivityWidget`: Daftar 10 transaksi mutasi `StockMovement` terbaru.
+
+### 5.2 Master Resources
+- **CategoryResource:** CRUD Kategori barang.
+- **SupplierResource:** CRUD Data vendor/supplier.
+- **CustomerResource:** CRUD Data pemesan/unit kerja internal.
+- **ProductResource:**
+  - Form: SKU, Nama, Kategori, Satuan (Select statis), Stok Minimum, Harga, Gambar, dan Stok (Read-only).
+  - Tabel: Gambar, SKU, Nama, Kategori, Satuan, Harga, Stok saat ini (indikator warna), status badge, serta Quick Action modal *Stock In* dan *Stock Out*.
+
+### 5.3 Transaction Resource
+- **StockMovementResource:**
+  - Form: Pilihan tipe (Masuk / Keluar), Produk, Qty, Harga Satuan, Tanggal, Referensi (Supplier/Customer), Catatan.
+  - Tabel: Tanggal, Tipe (Badge Hijau/Merah), Produk, Qty, Referensi, Nilai Transaksi, Catatan. Filter berdasarkan jenis mutasi (`in`/`out`) dan rentang tanggal.
+
+### 5.4 Laporan Inventaris
+- **StockReport (Page):**
+  - Rekapitulasi seluruh produk, jumlah stok fisik saat ini, batas minimum, harga satuan, dan total nilai aset (`stock * price`).
+  - Filter: Kategori, Status Stok (*Normal*, *Low Stock*, *Out of Stock*).
+  - Action: Ekspor ke Excel (*Export to Excel*).
+
+---
+
+## 6. Standar Teknis & Validasi
+- **Struktur Filament v5:** Mengikuti arsitektur Filament v5 modular (`Schemas/`, `Tables/`, `Pages/`) atau kelas Resource yang menggunakan tipe `Filament\Schemas\Schema` dan `Filament\Tables\Table`.
+- **Soft Deletes:** Diterapkan pada seluruh tabel master (`categories`, `suppliers`, `customers`, `products`).
+- **Validasi Integritas:**
+  - SKU produk harus unik.
+  - Qty mutasi minimal bernilai 1.
+  - Stok produk tidak boleh negatif.
+- **Pengujian (Pest PHP):** Unit dan Feature test untuk memastikan kalkulasi mutasi stok dan pencegahan stok minus berjalan konsisten.
+
+---
+
+**Status Dokumen:** Approved - Simplified Specification v2.0  
+**Tanggal Rilis:** 22 November 2026

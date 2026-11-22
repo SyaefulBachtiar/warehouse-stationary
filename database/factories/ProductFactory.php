@@ -2,9 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Models\Product;
 use App\Models\Category;
-use App\Models\Unit;
+use App\Models\Product;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -17,7 +16,7 @@ class ProductFactory extends Factory
     public function definition(): array
     {
         static $skuCounter = 1;
-        $sku = 'PRD-' . str_pad($skuCounter++, 5, '0', STR_PAD_LEFT);
+        $sku = 'PRD-'.str_pad($skuCounter++, 5, '0', STR_PAD_LEFT);
 
         $productNames = [
             'Pulpen Standard', 'Pulpen Gel', 'Pensil 2B', 'Penghapus', 'Penggaris 30cm',
@@ -34,7 +33,7 @@ class ProductFactory extends Factory
             'sku' => $sku,
             'name' => fake()->unique()->randomElement($productNames),
             'category_id' => Category::inRandomOrder()->first()?->id ?? Category::factory(),
-            'unit_id' => Unit::inRandomOrder()->first()?->id ?? Unit::factory(),
+            'unit' => fake()->randomElement(['pcs', 'box', 'rim', 'pack', 'set']),
             'min_stock' => fake()->numberBetween(5, 50),
             'price' => fake()->randomFloat(2, 1000, 500000),
             'image' => null,
