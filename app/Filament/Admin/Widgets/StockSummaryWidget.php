@@ -20,7 +20,7 @@ class StockSummaryWidget extends BaseWidget
     #[On("dashboard-filters-updated")]
     public function refreshWidget(): void
     {
-        $this->reset();
+        // $this->reset();
     }
 
     protected function getStats(): array
