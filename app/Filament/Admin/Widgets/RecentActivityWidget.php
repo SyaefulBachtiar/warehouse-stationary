@@ -2,17 +2,25 @@
 
 namespace App\Filament\Admin\Widgets;
 
+use App\Filament\Admin\Pages\Dashboard\DashboardFilterService;
 use App\Models\StockIn;
 use App\Models\StockOut;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
+use Livewire\Attributes\On;
 
 class RecentActivityWidget extends BaseWidget
 {
     protected static ?int $sort = 3;
 
     protected int|string|array $columnSpan = 'full';
+
+    #[On('dashboard-filters-updated')]
+    public function refreshWidget(): void
+    {
+        $this->resetPage();
+    }
 
     public function table(Table $table): Table
     {
@@ -48,9 +56,11 @@ class RecentActivityWidget extends BaseWidget
 
     protected function getActivities(): \Illuminate\Support\Collection
     {
-        $stockIns = StockIn::query()
-            ->where('status', 'approved')
-            ->latest('approved_at')
+        $filters = DashboardFilterService::getFilters();
+
+        $stockInsQuery = StockIn::query()->latest('created_at');
+        DashboardFilterService::applyDateFilter($stockInsQuery, 'date');
+        $stockIns = $stockInsQuery
             ->limit(5)
             ->get()
             ->map(fn ($item) => [
@@ -59,13 +69,13 @@ class RecentActivityWidget extends BaseWidget
                 'color' => 'success',
                 'label' => "Barang Masuk: {$item->code}",
                 'description' => "{$item->supplier?->name} • {$item->items->count()} item",
-                'date' => $item->approved_at,
+                'date' => $item->created_at,
                 'url' => \App\Filament\Admin\Resources\StockIns\StockInResource::getUrl('view', ['record' => $item]),
             ]);
 
-        $stockOuts = StockOut::query()
-            ->where('status', 'approved')
-            ->latest('approved_at')
+        $stockOutsQuery = StockOut::query()->latest('created_at');
+        DashboardFilterService::applyDateFilter($stockOutsQuery, 'date');
+        $stockOuts = $stockOutsQuery
             ->limit(5)
             ->get()
             ->map(fn ($item) => [
@@ -74,7 +84,7 @@ class RecentActivityWidget extends BaseWidget
                 'color' => 'danger',
                 'label' => "Barang Keluar: {$item->code}",
                 'description' => "{$item->customer?->name} • {$item->items->count()} item",
-                'date' => $item->approved_at,
+                'date' => $item->created_at,
                 'url' => \App\Filament\Admin\Resources\StockOuts\StockOutResource::getUrl('view', ['record' => $item]),
             ]);
 

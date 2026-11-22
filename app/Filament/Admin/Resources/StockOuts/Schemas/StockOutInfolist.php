@@ -3,7 +3,6 @@
 namespace App\Filament\Admin\Resources\StockOuts\Schemas;
 
 use App\Models\StockOut;
-use Filament\Infolists\Components\BadgeEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\Section;
 use Filament\Infolists\Components\TextEntry;
@@ -33,23 +32,10 @@ class StockOutInfolist
                             ->label('Catatan')
                             ->placeholder('-')
                             ->columnSpanFull(),
-                        BadgeEntry::make('status')
-                            ->label('Status')
-                            ->colors([
-                                'warning' => 'draft',
-                                'success' => 'approved',
-                            ]),
                         TextEntry::make('creator.name')
                             ->label('Dibuat Oleh'),
-                        TextEntry::make('approver.name')
-                            ->label('Diapprove Oleh')
-                            ->placeholder('-'),
-                        TextEntry::make('approved_at')
-                            ->label('Tgl Approve')
-                            ->dateTime()
-                            ->placeholder('-'),
                     ])
-                    ->columns(3),
+                    ->columns(2),
 
                 Section::make('Items')
                     ->schema([

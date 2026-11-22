@@ -29,7 +29,6 @@ class CreateStockOut extends CreateRecord
 
         // Set created_by
         $data['created_by'] = auth()->id();
-        $data['status'] = 'draft';
 
         return $data;
     }
@@ -37,7 +36,7 @@ class CreateStockOut extends CreateRecord
     protected function afterCreate(): void
     {
         $items = $this->data['items'] ?? [];
-        
+
         foreach ($items as $item) {
             StockOutItem::create([
                 'stock_out_id' => $this->record->id,
@@ -49,7 +48,7 @@ class CreateStockOut extends CreateRecord
 
         Notification::make()
             ->title('Stock Out created')
-            ->body("Draft created with {$this->record->items->count()} items. Click 'Approve' to update stock (will validate stock availability).")
+            ->body("Created with {$this->record->items->count()} items.")
             ->success()
             ->send();
     }

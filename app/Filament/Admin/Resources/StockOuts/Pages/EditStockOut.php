@@ -8,7 +8,6 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\ViewAction;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 
 class EditStockOut extends EditRecord
@@ -19,8 +18,7 @@ class EditStockOut extends EditRecord
     {
         return [
             ViewAction::make(),
-            DeleteAction::make()
-                ->visible(fn () => $this->record->isDraft()),
+            DeleteAction::make(),
             ForceDeleteAction::make(),
             RestoreAction::make(),
         ];
@@ -41,15 +39,6 @@ class EditStockOut extends EditRecord
     {
         $items = $data['items'] ?? [];
         unset($data['items']);
-
-        // Only allow editing if draft
-        if (!$this->record->isDraft()) {
-            Notification::make()
-                ->title('Cannot edit approved record')
-                ->danger()
-                ->send();
-            $this->halt();
-        }
 
         return $data;
     }

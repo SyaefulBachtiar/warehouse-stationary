@@ -70,6 +70,6 @@ class StockInResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['supplier', 'creator', 'approver', 'items.product']);
+        return parent::getEloquentQuery()->with(['supplier', 'creator', 'items.product']);
     }
 }

@@ -2,13 +2,26 @@
 
 namespace App\Filament\Admin\Resources\Products\Tables;
 
+use App\Models\Customer;
 use App\Models\Product;
+use App\Models\Stock;
+use App\Models\StockIn;
+use App\Models\StockInItem;
+use App\Models\StockOut;
+use App\Models\StockOutItem;
+use App\Models\Supplier;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -16,6 +29,8 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class ProductsTable
 {
@@ -129,6 +144,132 @@ class ProductsTable
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
+                Action::make('stockIn')
+                    ->label('Stock In')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->color('success')
+                    ->form([
+                        DatePicker::make('date')
+                            ->label('Tanggal')
+                            ->default(now())
+                            ->required(),
+                        Select::make('supplier_id')
+                            ->label('Supplier')
+                            ->options(Supplier::pluck('name', 'id'))
+                            ->searchable()
+                            ->preload()
+                            ->required(),
+                        TextInput::make('qty')
+                            ->label('Jumlah')
+                            ->numeric()
+                            ->minValue(1)
+                            ->required(),
+                        TextInput::make('unit_price')
+                            ->label('Harga Satuan')
+                            ->numeric()
+                            ->default(0)
+                            ->minValue(0)
+                            ->step(100)
+                            ->prefix('Rp'),
+                        Textarea::make('notes')
+                            ->label('Catatan')
+                            ->rows(2),
+                    ])
+                    ->action(function (Product $record, array $data) {
+                                            $code = 'IN-' . now()->format('Ymd') . '-' . Str::upper(Str::random(4));
+
+                                            $stockIn = StockIn::create([
+                                                'code' => $code,
+                                                'supplier_id' => $data['supplier_id'],
+                                                'date' => $data['date'],
+                                                'notes' => $data['notes'] ?? null,
+                                                'created_by' => Auth::id(),
+                                            ]);
+
+                        StockInItem::create([
+                            'stock_in_id' => $stockIn->id,
+                            'product_id' => $record->id,
+                            'qty' => $data['qty'],
+                            'unit_price' => $data['unit_price'] ?? 0,
+                        ]);
+
+                        $record->stock()->increment('qty_available', $data['qty']);
+
+                        Notification::make()
+                            ->title('Stock In berhasil')
+                            ->body("{$data['qty']} {$record->unit?->name} {$record->name} ditambahkan ke stok.")
+                            ->success()
+                            ->send();
+                    })
+                    ->modalHeading('Stock In: {name}')
+                    ->modalSubmitActionLabel('Simpan')
+                    ->modalWidth('md'),
+
+                Action::make('stockOut')
+                    ->label('Stock Out')
+                    ->icon('heroicon-o-arrow-up-tray')
+                    ->color('danger')
+                    ->form([
+                        DatePicker::make('date')
+                            ->label('Tanggal')
+                            ->default(now())
+                            ->required(),
+                        Select::make('customer_id')
+                            ->label('Customer')
+                            ->options(Customer::pluck('name', 'id'))
+                            ->searchable()
+                            ->preload()
+                            ->required(),
+                        TextInput::make('qty')
+                            ->label('Jumlah')
+                            ->numeric()
+                            ->minValue(1)
+                            ->required(),
+                        Textarea::make('notes')
+                            ->label('Catatan')
+                            ->rows(2),
+                    ])
+                    ->action(function (Product $record, array $data) {
+                        $available = $record->stock?->qty_available ?? 0;
+                        
+                        if ($data['qty'] > $available) {
+                            Notification::make()
+                                ->title('Stok tidak cukup')
+                                ->body("Stok tersedia: {$available}, diminta: {$data['qty']}")
+                                ->danger()
+                                ->send();
+                            return;
+                        }
+
+                        $code = 'OUT-' . now()->format('Ymd') . '-' . Str::upper(Str::random(4));
+
+                                                $stockOut = StockOut::create([
+                                                    'code' => $code,
+                                                    'customer_id' => $data['customer_id'],
+                                                    'date' => $data['date'],
+                                                    'notes' => $data['notes'] ?? null,
+                                                    'created_by' => Auth::id(),
+                                                ]);
+
+                        StockOutItem::create([
+                            'stock_out_id' => $stockOut->id,
+                            'product_id' => $record->id,
+                            'qty' => $data['qty'],
+                            'unit_price' => $record->price ?? 0,
+                        ]);
+
+                        $record->stock()->decrement('qty_available', $data['qty']);
+
+                        Notification::make()
+                            ->title('Stock Out berhasil')
+                            ->body("{$data['qty']} {$record->unit?->name} {$record->name} dikeluarkan dari stok.")
+                            ->success()
+                            ->send();
+                    })
+                    ->modalHeading('Stock Out: {name}')
+                    ->modalSubmitActionLabel('Simpan')
+                    ->modalWidth('md')
+                    ->requiresConfirmation(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

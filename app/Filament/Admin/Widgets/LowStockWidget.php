@@ -2,16 +2,24 @@
 
 namespace App\Filament\Admin\Widgets;
 
+use App\Filament\Admin\Pages\Dashboard\DashboardFilterService;
 use App\Models\Product;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
+use Livewire\Attributes\On;
 
 class LowStockWidget extends BaseWidget
 {
     protected static ?int $sort = 2;
 
     protected int|string|array $columnSpan = 'full';
+
+    #[On('dashboard-filters-updated')]
+    public function refreshWidget(): void
+    {
+        $this->resetPage();
+    }
 
     public function table(Table $table): Table
     {
@@ -25,7 +33,7 @@ class LowStockWidget extends BaseWidget
             )
             ->columns([
                 Tables\Columns\TextColumn::make('sku')
-                    ->label('SKU')
+                    ->label('Kode Barang')
                     ->searchable(),
 
                 Tables\Columns\TextColumn::make('name')

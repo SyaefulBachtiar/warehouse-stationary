@@ -13,8 +13,7 @@ class ViewStockIn extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            EditAction::make()
-                ->visible(fn () => $this->record->isDraft()),
+            EditAction::make(),
         ];
     }
 }

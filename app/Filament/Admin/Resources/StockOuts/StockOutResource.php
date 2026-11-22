@@ -69,6 +69,6 @@ class StockOutResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['customer', 'creator', 'approver', 'items.product.stock']);
+        return parent::getEloquentQuery()->with(['customer', 'creator', 'items.product.stock']);
     }
 }

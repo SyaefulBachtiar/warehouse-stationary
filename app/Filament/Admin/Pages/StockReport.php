@@ -47,7 +47,7 @@ class StockReport extends Page implements HasForms, HasTable
             )
             ->columns([
                 TextColumn::make('sku')
-                    ->label('SKU')
+                    ->label('Kode Barang')
                     ->searchable()
                     ->sortable(),
 

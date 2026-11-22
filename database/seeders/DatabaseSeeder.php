@@ -132,7 +132,7 @@ class DatabaseSeeder extends Seeder
         $suppliers = Supplier::all();
         $customers = Customer::all();
 
-        // Create 5 StockIn (approved) with items
+        // Create 5 StockIn with items
         for ($i = 1; $i <= 5; $i++) {
             $date = now()->subDays(rand(1, 60));
             $stockIn = StockIn::create([
@@ -140,10 +140,7 @@ class DatabaseSeeder extends Seeder
                 'supplier_id' => $suppliers->random()->id,
                 'date' => $date,
                 'notes' => 'Pembelian rutin bulan ' . $date->format('F'),
-                'status' => 'approved',
                 'created_by' => $admin->id,
-                'approved_by' => $admin->id,
-                'approved_at' => $date->addHours(rand(1, 4)),
             ]);
 
             // Add 3-8 items
@@ -165,18 +162,15 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        // Create 3 StockOut (approved) with items
+        // Create 3 StockOut with items
         for ($i = 1; $i <= 3; $i++) {
             $date = now()->subDays(rand(1, 30));
             $stockOut = StockOut::create([
                 'code' => 'OUT-' . $date->format('Ymd') . '-' . str_pad($i, 4, '0', STR_PAD_LEFT),
                 'customer_id' => $customers->random()->id,
                 'date' => $date,
-                'notes' => 'Pengirjuan ke ' . $customers->random()->name,
-                'status' => 'approved',
+                'notes' => 'Pengiriman ke ' . $customers->random()->name,
                 'created_by' => $admin->id,
-                'approved_by' => $admin->id,
-                'approved_at' => $date->addHours(rand(1, 2)),
             ]);
 
             // Add 2-5 items (ensure stock available)
@@ -201,58 +195,6 @@ class DatabaseSeeder extends Seeder
                 $stock = Stock::where('product_id', $product->id)->first();
                 $stock->decrement('qty_available', $qty);
             }
-        }
-
-        // Create 2 draft StockIn
-        for ($i = 1; $i <= 2; $i++) {
-            $date = now()->subDays(rand(1, 7));
-            $stockIn = StockIn::create([
-                'code' => 'IN-' . $date->format('Ymd') . '-' . str_pad(10 + $i, 4, '0', STR_PAD_LEFT),
-                'supplier_id' => $suppliers->random()->id,
-                'date' => $date,
-                'notes' => 'Draft pembelian menunggu approval',
-                'status' => 'draft',
-                'created_by' => $admin->id,
-                'approved_by' => null,
-                'approved_at' => null,
-            ]);
-
-            $selectedProducts = $products->random(rand(2, 4));
-            foreach ($selectedProducts as $product) {
-                StockInItem::create([
-                    'stock_in_id' => $stockIn->id,
-                    'product_id' => $product->id,
-                    'qty' => rand(5, 50),
-                    'unit_price' => round($product->price * 0.9, 2),
-                ]);
-            }
-        }
-
-        // Create 1 draft StockOut
-        $date = now()->subDays(rand(1, 7));
-        $stockOut = StockOut::create([
-            'code' => 'OUT-' . $date->format('Ymd') . '-' . str_pad(10, 4, '0', STR_PAD_LEFT),
-            'customer_id' => $customers->random()->id,
-            'date' => $date,
-            'notes' => 'Draft pengiriman menunggu approval',
-            'status' => 'draft',
-            'created_by' => $admin->id,
-            'approved_by' => null,
-            'approved_at' => null,
-        ]);
-
-        $availableProducts = $products->filter(fn ($p) => $p->stock->qty_available > 0);
-        $selectedProducts = $availableProducts->random(min(3, $availableProducts->count()));
-        foreach ($selectedProducts as $product) {
-            $maxQty = min($product->stock->qty_available, 30);
-            if ($maxQty <= 0) continue;
-            
-            StockOutItem::create([
-                'stock_out_id' => $stockOut->id,
-                'product_id' => $product->id,
-                'qty' => rand(1, $maxQty),
-                'unit_price' => $product->price,
-            ]);
         }
     }
 }
