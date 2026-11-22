@@ -22,20 +22,23 @@
 - [x] Quick Action Stock In & Stock Out di tabel produk berbasis `StockMovement` aktif
 - [x] Review & Verifikasi Phase 2 (Dokumen: `docs/pekerjaan/phase-02-filament-master-resources.md`)
 
-## Phase 3: Transaksi Arus Barang (Stock Movement Resource) - ⏳ READY FOR PLAN
-- [ ] Buat dokumen rancangan: `docs/pekerjaan/phase-03-stock-movement-resource.md`
-- [ ] Buat `StockMovementResource` (Form pencatatan In/Out & tabel log riwayat mutasi stok)
-- [ ] Integrasi filter jenis mutasi (`in`/`out`) dan rentang tanggal
-- [ ] Review & Verifikasi Phase 3
+## Phase 3: Transaksi Arus Barang (Stock Movement Resource) - ✅ COMPLETE
+- [x] Buat `StockMovementResource.php` di grup navigasi 'Transaksi'
+- [x] Buat form schema `StockMovementForm.php` (dengan helper stok saat ini & referensi dinamis)
+- [x] Buat tabel schema `StockMovementsTable.php` (dengan badge mutasi in/out & kalkulasi total nilai)
+- [x] Buat infolist schema `StockMovementInfolist.php`
+- [x] Buat pages `ListStockMovements.php`, `CreateStockMovement.php`, `ViewStockMovement.php`
+- [x] Implementasikan sinkronisasi mutasi stok otomatis di `CreateStockMovement` dan `DeleteAction`
+- [x] Perbaiki sorting dinamis dan namespace `Get`/`Set` Filament v5
+- [x] Review & Verifikasi Phase 3 (Dokumen: `docs/pekerjaan/phase-03-stock-movement-resource.md`)
 
-## Phase 4: Dashboard & Reporting Refactor - ⏳ PENDING
-- [ ] Buat dokumen rancangan: `docs/pekerjaan/phase-04-dashboard-and-reporting.md`
-- [ ] Sesuaikan `StockSummaryWidget` (hitung total nilai dari `products.stock` & arus barang dari `stock_movements`)
-- [ ] Sesuaikan `LowStockWidget` (query langsung `products.stock <= products.min_stock`)
-- [ ] Sesuaikan `RecentActivityWidget` (baca dari `stock_movements`)
-- [ ] Sesuaikan `StockReport` (laporan inventaris berbasis `products.stock`)
-- [ ] Implementasi Ekspor Excel pada Laporan Stok
-- [ ] Review & Verifikasi Phase 4
+## Phase 4: Dashboard & Reporting Refactor - ⏳ READY FOR REVIEW
+- [ ] Refactor `StockSummaryWidget.php` (metrik berbasis `products.stock` & `stock_movements`)
+- [ ] Refactor `LowStockWidget.php` (query kolom `stock` & tambah quick restock action)
+- [ ] Refactor `RecentActivityWidget.php` (baca dari `StockMovement` & integrasi filter tanggal)
+- [ ] Refactor `StockReport.php` (query produk, kolom nilai aset, filter status)
+- [ ] Implementasi ekspor data laporan inventaris ke format CSV/Excel
+- [ ] Review & Verifikasi Phase 4 (Dokumen: `docs/pekerjaan/phase-04-dashboard-and-reporting.md`)
 
 ## Phase 5: Polish & Testing - ⏳ PENDING
 - [ ] Buat dokumen rancangan: `docs/pekerjaan/phase-05-polish-and-testing.md`
@@ -47,5 +50,6 @@
 
 ---
 
-**Status Saat Ini:** Phase 1 & Phase 2 Selesai & Terverifikasi ✅  
-**Langkah Berikutnya:** Menyiapkan dokumen rancangan untuk **Phase 3 (Stock Movement Resource)**
+**Status Saat Ini:** Menunggu Review Dokumen Phase 4  
+**Dokumen Aktif Siap Direview:**  
+📄 [docs/pekerjaan/phase-04-dashboard-and-reporting.md](file:///home/syaefulbachtiar/Documents/MAGANG-AKTI/WEBSITE/warehouse-stationary/docs/pekerjaan/phase-04-dashboard-and-reporting.md)
