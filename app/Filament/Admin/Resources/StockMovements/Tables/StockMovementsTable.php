@@ -10,7 +10,6 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Notifications\Notification;
-use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
@@ -33,16 +32,19 @@ class StockMovementsTable
                     ->date('d/m/Y')
                     ->sortable(),
 
-                BadgeColumn::make('type')
+                TextColumn::make('type')
                     ->label('Tipe')
-                    ->colors([
-                        'success' => 'in',
-                        'danger' => 'out',
-                    ])
-                    ->icons([
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'in' => 'success',
+                        'out' => 'danger',
+                        default => 'gray',
+                    })
+                    ->icon(fn (string $state): ?string => match ($state) {
                         'in' => 'heroicon-o-arrow-down-tray',
                         'out' => 'heroicon-o-arrow-up-tray',
-                    ])
+                        default => null,
+                    })
                     ->formatStateUsing(fn (string $state): string => match ($state) {
                         'in' => 'Masuk',
                         'out' => 'Keluar',
@@ -51,18 +53,22 @@ class StockMovementsTable
                     ->sortable(),
 
                 TextColumn::make('product.name')
-                    ->label('Produk')
+                    ->label('Barang')
                     ->searchable()
                     ->sortable()
-                    ->description(fn (StockMovement $record): string => $record->product->sku ?? '-')
+                    ->description(fn (StockMovement $record): string => $record->product?->sku ?? '-')
                     ->weight('medium'),
 
                 TextColumn::make('qty')
                     ->label('Jumlah')
-                    ->formatStateUsing(fn (int $state, StockMovement $record): string => match ($record->type) {
-                        'in' => "+ {$state}",
-                        'out' => "- {$state}",
-                        default => (string) $state,
+                    ->formatStateUsing(function (int $state, StockMovement $record): string {
+                        $unit = $record->product?->unit ?? '';
+
+                        return match ($record->type) {
+                            'in' => "+ {$state} {$unit}",
+                            'out' => "- {$state} {$unit}",
+                            default => "{$state} {$unit}",
+                        };
                     })
                     ->color(fn (StockMovement $record): string => match ($record->type) {
                         'in' => 'success',
@@ -72,41 +78,23 @@ class StockMovementsTable
                     ->weight('bold')
                     ->sortable(),
 
-                BadgeColumn::make('product.unit')
-                    ->label('Satuan')
-                    ->colors([
-                        'primary' => 'pcs',
-                        'success' => 'box',
-                        'warning' => 'rim',
-                        'info' => 'pack',
-                        'gray' => 'set',
-                    ])
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'pcs' => 'Pieces',
-                        'box' => 'Box',
-                        'rim' => 'Rim',
-                        'pack' => 'Pack',
-                        'set' => 'Set',
-                        default => $state,
-                    }),
-
                 TextColumn::make('reference')
                     ->label('Referensi')
                     ->searchable()
                     ->limit(30)
                     ->placeholder('-'),
 
+                TextColumn::make('total_value')
+                    ->label('Total Nilai')
+                    ->money('IDR')
+                    ->getStateUsing(fn (StockMovement $record): float => $record->qty * $record->unit_price)
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw("qty * unit_price {$direction}")),
+
                 TextColumn::make('unit_price')
                     ->label('Harga Satuan')
                     ->money('IDR')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
-
-                TextColumn::make('total_value')
-                    ->label('Total Nilai')
-                    ->money('IDR')
-                    ->getStateUsing(fn (StockMovement $record): float => $record->qty * $record->unit_price)
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw("qty * unit_price $direction")),
 
                 TextColumn::make('notes')
                     ->label('Catatan')
@@ -115,9 +103,8 @@ class StockMovementsTable
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('created_at')
-                    ->label('Dicatat')
-                    ->dateTime('d/m/Y H:i')
-                    ->timezone('Asia/Jakarta')
+                    ->label('Waktu Input')
+                    ->dateTime('d/m/Y H:i', timezone: 'Asia/Jakarta')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -131,7 +118,7 @@ class StockMovementsTable
                     ->multiple(),
 
                 SelectFilter::make('product_id')
-                    ->label('Produk')
+                    ->label('Barang')
                     ->options(
                         Product::query()
                             ->orderBy('name')
@@ -175,12 +162,16 @@ class StockMovementsTable
                     }),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()
+                    ->iconButton()
+                    ->tooltip('Lihat Detail'),
 
                 DeleteAction::make()
                     ->label('Batalkan')
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
+                    ->iconButton()
+                    ->tooltip('Batalkan Mutasi')
                     ->requiresConfirmation()
                     ->modalHeading('Batalkan Mutasi Stok')
                     ->modalDescription(function (StockMovement $record): string {
@@ -222,6 +213,10 @@ class StockMovementsTable
                         ->modalDescription('Stok produk akan dikembalikan ke kondisi sebelumnya untuk setiap mutasi yang dibatalkan.'),
                 ]),
             ])
+            ->striped()
+            ->emptyStateHeading('Belum ada riwayat mutasi')
+            ->emptyStateDescription('Transaksi barang masuk atau keluar akan otomatis tercatat di sini.')
+            ->emptyStateIcon('heroicon-o-arrows-right-left')
             ->paginated([10, 25, 50, 100, 'all'])
             ->defaultSort('date', 'desc');
     }

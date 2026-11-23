@@ -15,7 +15,10 @@ class RecentActivityWidget extends BaseWidget
 {
     protected static ?int $sort = 3;
 
-    protected int|string|array $columnSpan = 'full';
+    protected int|string|array $columnSpan = [
+        'default' => 'full',
+        'xl' => 1,
+    ];
 
     #[On('dashboard-filters-updated')]
     public function refreshWidget(): void
@@ -26,18 +29,21 @@ class RecentActivityWidget extends BaseWidget
     public function table(Table $table): Table
     {
         return $table
+            ->heading('Aktivitas Terakhir')
+            ->description('10 transaksi keluar-masuk barang terbaru.')
             ->query(
                 StockMovement::query()
                     ->with('product')
                     ->latest('created_at')
             )
             ->columns([
-                Tables\Columns\IconColumn::make('type')
-                    ->label('')
-                    ->icon(fn (string $state): string => match ($state) {
-                        'in' => 'heroicon-o-arrow-down-tray',
-                        'out' => 'heroicon-o-arrow-up-tray',
-                        default => 'heroicon-o-question-mark-circle',
+                Tables\Columns\TextColumn::make('type')
+                    ->label('Tipe')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'in' => 'Masuk',
+                        'out' => 'Keluar',
+                        default => $state,
                     })
                     ->color(fn (string $state): string => match ($state) {
                         'in' => 'success',
@@ -46,28 +52,25 @@ class RecentActivityWidget extends BaseWidget
                     }),
 
                 Tables\Columns\TextColumn::make('activity')
-                    ->label('Aktivitas')
-                    ->weight('bold')
+                    ->label('Barang & Keterangan')
+                    ->weight('medium')
                     ->getStateUsing(fn (StockMovement $record): string => match ($record->type) {
-                        'in' => "Masuk: +{$record->qty} ".($record->product?->unit ?? '').' '.($record->product?->name ?? 'Produk Dihapus'),
-                        'out' => "Keluar: -{$record->qty} ".($record->product?->unit ?? '').' '.($record->product?->name ?? 'Produk Dihapus'),
+                        'in' => "+{$record->qty} ".($record->product?->unit ?? '').' '.($record->product?->name ?? 'Produk Dihapus'),
+                        'out' => "-{$record->qty} ".($record->product?->unit ?? '').' '.($record->product?->name ?? 'Produk Dihapus'),
                         default => '-',
                     })
-                    ->url(fn (StockMovement $record): string => StockMovementResource::getUrl('view', ['record' => $record]))
-                    ->openUrlInNewTab(),
-
-                Tables\Columns\TextColumn::make('reference')
-                    ->label('Detail')
-                    ->color('gray')
-                    ->default('-'),
+                    ->description(fn (StockMovement $record): string => $record->reference ?: '-')
+                    ->url(fn (StockMovement $record): string => StockMovementResource::getUrl('view', ['record' => $record])),
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('Waktu')
-                    ->dateTime('d M Y, H:i', timezone: 'Asia/Jakarta')
-                    ->timezone('Asia/Jakarta')
                     ->since()
+                    ->timezone('Asia/Jakarta')
                     ->description(fn (StockMovement $record): string => $record->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i').' WIB'),
             ])
+            ->emptyStateHeading('Belum ada aktivitas')
+            ->emptyStateDescription('Catat barang masuk atau keluar untuk melihat riwayat di sini.')
+            ->emptyStateIcon('heroicon-o-arrows-right-left')
             ->defaultSort('created_at', 'desc')
             ->paginated(false);
     }

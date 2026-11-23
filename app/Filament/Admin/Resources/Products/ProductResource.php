@@ -31,6 +31,10 @@ class ProductResource extends Resource
 
     protected static ?string $navigationLabel = 'Data Barang & Stok';
 
+    protected static ?string $modelLabel = 'Barang';
+
+    protected static ?string $pluralModelLabel = 'Data Barang & Stok';
+
     public static function form(Schema $schema): Schema
     {
         return ProductForm::configure($schema);

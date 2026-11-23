@@ -2,4 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('home');
+Route::get('/', function () {
+    return auth()->check()
+        ? redirect()->route('filament.admin.pages.dashboard')
+        : redirect()->route('filament.admin.auth.login');
+})->name('home');

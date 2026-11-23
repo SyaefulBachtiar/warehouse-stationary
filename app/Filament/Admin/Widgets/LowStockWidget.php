@@ -15,7 +15,10 @@ class LowStockWidget extends BaseWidget
 {
     protected static ?int $sort = 2;
 
-    protected int|string|array $columnSpan = 'full';
+    protected int|string|array $columnSpan = [
+        'default' => 'full',
+        'xl' => 1,
+    ];
 
     #[On('dashboard-filters-updated')]
     public function refreshWidget(): void
@@ -26,6 +29,8 @@ class LowStockWidget extends BaseWidget
     public function table(Table $table): Table
     {
         return $table
+            ->heading('Perlu Segera Restock')
+            ->description('Barang dengan stok di bawah atau sama dengan batas minimum.')
             ->query(
                 Product::query()
                     ->whereColumn('stock', '<=', 'min_stock')
@@ -33,57 +38,42 @@ class LowStockWidget extends BaseWidget
                     ->orderByRaw('(stock / NULLIF(min_stock, 0)) ASC')
             )
             ->columns([
-                Tables\Columns\TextColumn::make('sku')
-                    ->label('Kode Barang')
-                    ->searchable(),
-
                 Tables\Columns\TextColumn::make('name')
-                    ->label('Produk')
-                    ->searchable()
-                    ->limit(40),
-
-                Tables\Columns\TextColumn::make('category.name')
-                    ->label('Kategori')
-                    ->badge(),
-
-                Tables\Columns\TextColumn::make('unit')
-                    ->label('Satuan')
-                    ->badge(),
+                    ->label('Barang')
+                    ->searchable(['name', 'sku'])
+                    ->weight('medium')
+                    ->limit(32)
+                    ->description(fn (Product $record): string => $record->sku.' • '.($record->category?->name ?? '-')),
 
                 Tables\Columns\TextColumn::make('stock')
-                    ->label('Stok Saat Ini')
-                    ->numeric()
-                    ->color(fn ($state, $record) => $state === 0 ? 'danger' : 'warning')
-                    ->weight('bold'),
-
-                Tables\Columns\TextColumn::make('min_stock')
-                    ->label('Min Stok')
-                    ->numeric(),
-
-                Tables\Columns\TextColumn::make('price')
-                    ->label('Harga')
-                    ->money('IDR')
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->label('Stok / Min')
+                    ->badge()
+                    ->formatStateUsing(fn (int $state, Product $record): string => "{$state} / {$record->min_stock} {$record->unit}")
+                    ->color(fn (int $state): string => $state <= 0 ? 'danger' : 'warning'),
             ])
-            ->actions([
+            ->recordActions([
                 Action::make('quickRestock')
-                    ->label('Stock In')
+                    ->label('Restock')
                     ->icon('heroicon-o-arrow-down-tray')
                     ->color('success')
+                    ->size('sm')
+                    ->modalHeading(fn (Product $record): string => "Restock: {$record->name}")
+                    ->modalWidth('md')
                     ->form([
                         TextInput::make('qty')
-                            ->label('Jumlah')
+                            ->label('Jumlah Masuk')
                             ->numeric()
                             ->minValue(1)
+                            ->default(1)
                             ->required()
-                            ->placeholder('Masukkan jumlah'),
+                            ->suffix(fn (Product $record): string => $record->unit),
                         TextInput::make('unit_price')
                             ->label('Harga Satuan')
                             ->numeric()
                             ->minValue(0)
                             ->step(100)
                             ->prefix('Rp')
-                            ->placeholder('Harga beli per unit'),
+                            ->default(fn (Product $record) => $record->price),
                     ])
                     ->action(function (Product $record, array $data): void {
                         $record->stockMovements()->create([
@@ -92,20 +82,23 @@ class LowStockWidget extends BaseWidget
                             'unit_price' => $data['unit_price'] ?? $record->price,
                             'date' => now(),
                             'reference' => 'Quick Restock dari Dashboard',
-                            'notes' => 'Ditambahkan via Quick Restock di Low Stock Widget',
+                            'notes' => 'Ditambahkan via Quick Restock di Dashboard',
                         ]);
 
                         $record->increment('stock', $data['qty']);
 
                         Notification::make()
-                            ->title('Stok ditambahkan')
-                            ->body("{$data['qty']} {$record->unit} {$record->name} berhasil ditambahkan.")
+                            ->title('Stok berhasil ditambahkan')
+                            ->body("+{$data['qty']} {$record->unit} {$record->name}.")
                             ->success()
                             ->send();
 
-                        $this->refreshWidget();
+                        $this->dispatch('dashboard-filters-updated');
                     }),
             ])
+            ->emptyStateHeading('Semua stok aman')
+            ->emptyStateDescription('Tidak ada barang yang menipis atau habis saat ini.')
+            ->emptyStateIcon('heroicon-o-check-circle')
             ->defaultSort('stock', 'asc')
             ->paginated(false);
     }

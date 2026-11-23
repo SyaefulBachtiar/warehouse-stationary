@@ -29,6 +29,10 @@ class StockMovementResource extends Resource
 
     protected static ?string $navigationLabel = 'Riwayat Keluar - Masuk';
 
+    protected static ?string $modelLabel = 'Mutasi Stok';
+
+    protected static ?string $pluralModelLabel = 'Riwayat Keluar - Masuk';
+
     public static function form(Schema $schema): Schema
     {
         return StockMovementForm::configure($schema);

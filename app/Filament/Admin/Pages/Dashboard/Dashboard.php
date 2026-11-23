@@ -11,6 +11,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 
 class Dashboard extends BaseDashboard
@@ -28,6 +29,11 @@ class Dashboard extends BaseDashboard
         return 'Dashboard';
     }
 
+    public function getSubheading(): ?string
+    {
+        return 'Ringkasan stok gudang dan pergerakan barang terkini.';
+    }
+
     public function mount(): void
     {
         $saved = DashboardFilterService::getFilters();
@@ -41,27 +47,28 @@ class Dashboard extends BaseDashboard
     public function filtersForm(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Filter Tanggal Dashboard')
-                ->description('Berlaku untuk statistik Barang Masuk/Keluar dan Nilai Masuk/Keluar.')
-                ->icon(Heroicon::OutlinedFunnel)
+            Section::make('Filter Periode')
+                ->description(fn (): string => $this->getActivePeriodSummary())
+                ->icon(Heroicon::OutlinedCalendarDays)
                 ->columnSpanFull()
                 ->compact()
+                ->collapsible()
+                ->collapsed(fn (): bool => blank($this->filters['start_date'] ?? null) && blank($this->filters['end_date'] ?? null))
                 ->schema([
                     Grid::make([
                         'default' => 1,
                         'md' => 2,
-                        'xl' => 4,
                     ])->schema([
                         DatePicker::make('start_date')
                             ->label('Tanggal Mulai')
-                            ->placeholder('Semua waktu')
+                            ->placeholder('Pilih tanggal mulai')
                             ->prefixIcon(Heroicon::OutlinedCalendarDays)
                             ->native(false)
                             ->displayFormat('d/m/Y'),
 
                         DatePicker::make('end_date')
                             ->label('Tanggal Akhir')
-                            ->placeholder('Semua waktu')
+                            ->placeholder('Pilih tanggal akhir')
                             ->prefixIcon(Heroicon::OutlinedCalendarDays)
                             ->native(false)
                             ->displayFormat('d/m/Y'),
@@ -69,17 +76,37 @@ class Dashboard extends BaseDashboard
                 ])
                 ->footerActions([
                     Action::make('apply')
-                        ->label('Terapkan')
+                        ->label('Terapkan Filter')
                         ->icon(Heroicon::OutlinedFunnel)
                         ->action(fn () => $this->applyFilters()),
 
                     Action::make('clear')
-                        ->label('Reset')
-                        ->icon(Heroicon::OutlinedXCircle)
+                        ->label('Reset ke Bulan Ini')
+                        ->icon(Heroicon::OutlinedArrowPath)
                         ->color('gray')
                         ->action(fn () => $this->clearFilters()),
                 ]),
         ]);
+    }
+
+    protected function getActivePeriodSummary(): string
+    {
+        $start = $this->filters['start_date'] ?? null;
+        $end = $this->filters['end_date'] ?? null;
+
+        if ($start && $end) {
+            return 'Menampilkan mutasi: '.Carbon::parse($start)->format('d/m/Y').' – '.Carbon::parse($end)->format('d/m/Y');
+        }
+
+        if ($start) {
+            return 'Menampilkan mutasi mulai '.Carbon::parse($start)->format('d/m/Y');
+        }
+
+        if ($end) {
+            return 'Menampilkan mutasi sampai '.Carbon::parse($end)->format('d/m/Y');
+        }
+
+        return 'Menampilkan mutasi Bulan Ini — klik untuk ubah rentang tanggal.';
     }
 
     protected function applyFilters(): void
@@ -116,7 +143,7 @@ class Dashboard extends BaseDashboard
             $this->filters['end_date'] ?? null,
         );
 
-        Notification::make()->title('Filter diterapkan')->success()->send();
+        Notification::make()->title('Filter periode diterapkan')->success()->send();
 
         $this->dispatch('dashboard-filters-updated');
     }
@@ -129,7 +156,7 @@ class Dashboard extends BaseDashboard
 
         $this->filters = ['start_date' => null, 'end_date' => null];
 
-        Notification::make()->title('Filter direset')->success()->send();
+        Notification::make()->title('Filter dikembalikan ke Bulan Ini')->success()->send();
 
         $this->dispatch('dashboard-filters-updated');
     }

@@ -95,7 +95,8 @@ class StockMovementInfolist
 
                         TextEntry::make('created_at')
                             ->label('Dicatat Pada')
-                            ->dateTime('d F Y H:i')
+                            ->dateTime('d F Y, H:i', timezone: 'Asia/Jakarta')
+                            ->suffix(' WIB')
                             ->placeholder('-'),
                     ]),
             ]);

@@ -18,10 +18,12 @@ class ListProducts extends ListRecords
             Action::make('export')
                 ->label('Export CSV')
                 ->icon('heroicon-o-arrow-down-tray')
-                ->color('success')
+                ->color('gray')
                 ->action(fn (): StreamedResponse => $this->exportProducts()),
 
-            CreateAction::make(),
+            CreateAction::make()
+                ->label('Tambah Barang')
+                ->icon('heroicon-o-plus'),
         ];
     }
 

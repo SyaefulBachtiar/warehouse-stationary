@@ -37,46 +37,24 @@ class ProductsTable
             )
             ->columns([
                 ImageColumn::make('image')
-                    ->label('Gambar')
+                    ->label('')
                     ->circular()
-                    ->size(40),
-
-                TextColumn::make('sku')
-                    ->label('Kode Barang')
-                    ->searchable()
-                    ->sortable(),
+                    ->imageSize(36),
 
                 TextColumn::make('name')
                     ->label('Nama Barang')
-                    ->searchable()
+                    ->searchable(['name', 'sku'])
                     ->sortable()
-                    ->limit(40),
+                    ->weight('medium')
+                    ->limit(40)
+                    ->description(fn (Product $record): string => $record->sku),
 
                 TextColumn::make('category.name')
                     ->label('Kategori')
                     ->badge()
-                    ->color('primary')
+                    ->color('gray')
                     ->searchable()
                     ->sortable(),
-
-                TextColumn::make('unit')
-                    ->label('Satuan')
-                    ->badge()
-                    ->colors([
-                        'primary' => 'pcs',
-                        'success' => 'box',
-                        'warning' => 'rim',
-                        'info' => 'pack',
-                        'gray' => 'set',
-                    ])
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'pcs' => 'Pieces',
-                        'box' => 'Box',
-                        'rim' => 'Rim',
-                        'pack' => 'Pack',
-                        'set' => 'Set',
-                        default => $state,
-                    }),
 
                 TextColumn::make('price')
                     ->label('Harga Beli')
@@ -84,8 +62,8 @@ class ProductsTable
                     ->sortable(),
 
                 TextColumn::make('stock')
-                    ->label('Stok Tersedia')
-                    ->numeric()
+                    ->label('Stok')
+                    ->badge()
                     ->default(0)
                     ->sortable()
                     ->color(fn (Product $record): string => match (true) {
@@ -93,16 +71,18 @@ class ProductsTable
                         $record->isLowStock => 'warning',
                         default => 'success',
                     })
-                    ->weight(fn (Product $record): string => match (true) {
-                        $record->isOutOfStock => 'bold',
-                        $record->isLowStock => 'bold',
-                        default => 'normal',
-                    })
-                    ->formatStateUsing(fn (int $state, Product $record): string => $state.match (true) {
-                        $record->isOutOfStock => ' ⚠️ Out of Stock',
-                        $record->isLowStock => ' ⚠️ Low Stock',
-                        default => '',
+                    ->formatStateUsing(fn (int $state, Product $record): string => "{$state} {$record->unit}")
+                    ->description(fn (Product $record): string => match (true) {
+                        $record->isOutOfStock => 'Stok habis',
+                        $record->isLowStock => "Menipis (min: {$record->min_stock})",
+                        default => "Min: {$record->min_stock}",
                     }),
+
+                TextColumn::make('sku')
+                    ->label('Kode Barang')
+                    ->searchable()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('min_stock')
                     ->label('Min Stok')
@@ -111,17 +91,20 @@ class ProductsTable
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('created_at')
-                    ->dateTime()
+                    ->label('Dibuat')
+                    ->dateTime('d/m/Y H:i', timezone: 'Asia/Jakarta')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('updated_at')
-                    ->dateTime()
+                    ->label('Diperbarui')
+                    ->dateTime('d/m/Y H:i', timezone: 'Asia/Jakarta')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('deleted_at')
-                    ->dateTime()
+                    ->label('Dihapus')
+                    ->dateTime('d/m/Y H:i', timezone: 'Asia/Jakarta')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -158,13 +141,11 @@ class ProductsTable
                     }),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-
                 Action::make('stockIn')
                     ->label('Stock In')
                     ->icon('heroicon-o-arrow-down-tray')
                     ->color('success')
+                    ->size('sm')
                     ->modalHeading(fn (Product $record): string => "Stock In: {$record->name}")
                     ->modalDescription(fn (Product $record): string => "Catat barang masuk untuk {$record->name}. Stok saat ini: {$record->stock} {$record->unit}.")
                     ->modalIcon('heroicon-o-arrow-down-tray')
@@ -262,6 +243,7 @@ class ProductsTable
                     ->label('Stock Out')
                     ->icon('heroicon-o-arrow-up-tray')
                     ->color('danger')
+                    ->size('sm')
                     ->modalHeading(fn (Product $record): string => "Stock Out: {$record->name}")
                     ->modalDescription(fn (Product $record): string => "Catat pengeluaran barang untuk {$record->name}. Stok tersedia saat ini: {$record->stock} {$record->unit}.")
                     ->modalIcon('heroicon-o-arrow-up-tray')
@@ -354,6 +336,14 @@ class ProductsTable
                             ->success()
                             ->send();
                     }),
+
+                ViewAction::make()
+                    ->iconButton()
+                    ->tooltip('Lihat Detail'),
+
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Edit Barang'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -362,6 +352,11 @@ class ProductsTable
                     RestoreBulkAction::make(),
                 ]),
             ])
+            ->striped()
+            ->defaultSort('name', 'asc')
+            ->emptyStateHeading('Belum ada data barang')
+            ->emptyStateDescription('Klik tombol "Tambah Barang" di kanan atas untuk mulai mencatat inventaris.')
+            ->emptyStateIcon('heroicon-o-cube')
             ->paginated([10, 25, 50, 100, 'all']);
     }
 }

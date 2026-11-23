@@ -18,7 +18,7 @@ class ListStockMovements extends ListRecords
             Action::make('export')
                 ->label('Export CSV')
                 ->icon('heroicon-o-arrow-down-tray')
-                ->color('success')
+                ->color('gray')
                 ->action(fn (): StreamedResponse => $this->exportMovements()),
 
             CreateAction::make()
