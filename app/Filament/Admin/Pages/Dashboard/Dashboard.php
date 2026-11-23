@@ -12,7 +12,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Validator;
-use UnitEnum;
 
 class Dashboard extends BaseDashboard
 {
@@ -21,8 +20,6 @@ class Dashboard extends BaseDashboard
     protected static ?string $title = 'Dashboard';
 
     protected static ?string $navigationLabel = 'Dashboard';
-
-    protected static UnitEnum|string|null $navigationGroup = 'Utama';
 
     protected static ?int $navigationSort = 1;
 

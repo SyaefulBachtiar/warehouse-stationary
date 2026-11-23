@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Products;
 
+use App\Filament\Admin\Clusters\StockInventory;
 use App\Filament\Admin\Resources\Products\Pages\CreateProduct;
 use App\Filament\Admin\Resources\Products\Pages\EditProduct;
 use App\Filament\Admin\Resources\Products\Pages\ListProducts;
@@ -17,19 +18,18 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use UnitEnum;
 
 class ProductResource extends Resource
 {
     protected static ?string $model = Product::class;
 
-    protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedCube;
+    protected static ?string $cluster = StockInventory::class;
 
-    protected static UnitEnum|string|null $navigationGroup = 'Master Data';
+    protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedCube;
 
     protected static ?int $navigationSort = 1;
 
-    protected static ?string $navigationLabel = 'Produk';
+    protected static ?string $navigationLabel = 'Data Barang & Stok';
 
     public static function form(Schema $schema): Schema
     {
@@ -48,7 +48,9 @@ class ProductResource extends Resource
 
     public static function getRelations(): array
     {
-        return [];
+        return [
+            RelationManagers\StockMovementsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

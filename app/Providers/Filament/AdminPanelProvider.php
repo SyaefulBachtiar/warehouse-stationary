@@ -31,12 +31,7 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => Color::generateV3Palette('#581819'),
                 'info' => Color::hex('#4e97d1'),
             ])
-            ->navigationGroups([
-                'Utama',
-                'Master Data',
-                'Transaksi',
-                'Laporan',
-            ])
+            ->discoverClusters(in: app_path('Filament/Admin/Clusters'), for: 'App\Filament\Admin\Clusters')
             ->discoverResources(in: app_path('Filament/Admin/Resources'), for: 'App\Filament\Admin\Resources')
             ->discoverPages(in: app_path('Filament/Admin/Pages'), for: 'App\Filament\Admin\Pages')
             ->pages([

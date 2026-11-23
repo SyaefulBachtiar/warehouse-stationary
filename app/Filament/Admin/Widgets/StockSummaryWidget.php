@@ -3,6 +3,8 @@
 namespace App\Filament\Admin\Widgets;
 
 use App\Filament\Admin\Pages\Dashboard\DashboardFilterService;
+use App\Filament\Admin\Resources\Products\ProductResource;
+use App\Filament\Admin\Resources\StockMovements\StockMovementResource;
 use App\Models\Product;
 use App\Models\StockMovement;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
@@ -68,56 +70,56 @@ class StockSummaryWidget extends BaseWidget
                 ->descriptionIcon('heroicon-m-cube')
                 ->color('primary')
                 ->chart([7, 3, 4, 5, 6, 3, 5])
-                ->url(route('filament.admin.resources.products.index')),
+                ->url(ProductResource::getUrl('index')),
 
             Stat::make('Total Nilai Stok', 'Rp '.number_format($totalStockValue, 0, ',', '.'))
                 ->description('Berdasarkan harga produk x stok')
                 ->descriptionIcon('heroicon-m-currency-dollar')
                 ->color('success')
                 ->chart([5, 4, 6, 3, 5, 7, 4])
-                ->url(route('filament.admin.resources.products.index')),
+                ->url(ProductResource::getUrl('index')),
 
             Stat::make('Low Stock', $lowStockCount)
                 ->description('Produk <= min stok')
                 ->descriptionIcon('heroicon-m-exclamation-triangle')
                 ->color('warning')
                 ->chart([3, 5, 2, 4, 3, 2, 1])
-                ->url(route('filament.admin.resources.products.index', ['tableFilters' => ['stock_status' => ['value' => 'low']]])),
+                ->url(ProductResource::getUrl('index', ['tableFilters' => ['stock_status' => ['value' => 'low']]])),
 
             Stat::make('Out of Stock', $outOfStockCount)
                 ->description('Stok = 0')
                 ->descriptionIcon('heroicon-m-x-circle')
                 ->color('danger')
                 ->chart([1, 0, 2, 1, 0, 1, 0])
-                ->url(route('filament.admin.resources.products.index', ['tableFilters' => ['stock_status' => ['value' => 'out']]])),
+                ->url(ProductResource::getUrl('index', ['tableFilters' => ['stock_status' => ['value' => 'out']]])),
 
             Stat::make("Barang Masuk {$periodDesc}", $totalStockInQty)
                 ->description("Jumlah transaksi masuk {$periodDesc}")
                 ->descriptionIcon('heroicon-m-arrow-down-tray')
                 ->color('info')
                 ->chart([2, 3, 1, 4, 2, 3, 2])
-                ->url(route('filament.admin.resources.stock-movements.index', ['tableFilters' => ['type' => ['value' => 'in']]])),
+                ->url(StockMovementResource::getUrl('index', ['tableFilters' => ['type' => ['value' => 'in']]])),
 
             Stat::make("Barang Keluar {$periodDesc}", $totalStockOutQty)
                 ->description("Jumlah transaksi keluar {$periodDesc}")
                 ->descriptionIcon('heroicon-m-arrow-up-tray')
                 ->color('gray')
                 ->chart([3, 2, 4, 1, 3, 2, 1])
-                ->url(route('filament.admin.resources.stock-movements.index', ['tableFilters' => ['type' => ['value' => 'out']]])),
+                ->url(StockMovementResource::getUrl('index', ['tableFilters' => ['type' => ['value' => 'out']]])),
 
             Stat::make("Nilai Masuk {$periodDesc}", 'Rp '.number_format($totalStockInValue, 0, ',', '.'))
                 ->description("Total nilai barang masuk {$periodDesc}")
                 ->descriptionIcon('heroicon-m-currency-dollar')
                 ->color('success')
                 ->chart([4, 2, 5, 3, 4, 6, 2])
-                ->url(route('filament.admin.resources.stock-movements.index', ['tableFilters' => ['type' => ['value' => 'in']]])),
+                ->url(StockMovementResource::getUrl('index', ['tableFilters' => ['type' => ['value' => 'in']]])),
 
             Stat::make("Nilai Keluar {$periodDesc}", 'Rp '.number_format($totalStockOutValue, 0, ',', '.'))
                 ->description("Total nilai barang keluar {$periodDesc}")
                 ->descriptionIcon('heroicon-m-currency-dollar')
                 ->color('danger')
                 ->chart([3, 4, 2, 5, 3, 4, 1])
-                ->url(route('filament.admin.resources.stock-movements.index', ['tableFilters' => ['type' => ['value' => 'out']]])),
+                ->url(StockMovementResource::getUrl('index', ['tableFilters' => ['type' => ['value' => 'out']]])),
         ];
     }
 

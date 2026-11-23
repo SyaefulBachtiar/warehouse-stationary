@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Widgets;
 
 use App\Filament\Admin\Pages\Dashboard\DashboardFilterService;
+use App\Filament\Admin\Resources\StockMovements\StockMovementResource;
 use App\Models\StockMovement;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -52,7 +53,7 @@ class RecentActivityWidget extends BaseWidget
                         'out' => "Keluar: -{$record->qty} ".($record->product?->unit ?? '').' '.($record->product?->name ?? 'Produk Dihapus'),
                         default => '-',
                     })
-                    ->url(fn (StockMovement $record): string => route('filament.admin.resources.stock-movements.view', ['record' => $record]))
+                    ->url(fn (StockMovement $record): string => StockMovementResource::getUrl('view', ['record' => $record]))
                     ->openUrlInNewTab(),
 
                 Tables\Columns\TextColumn::make('reference')

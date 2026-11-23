@@ -3,11 +3,13 @@
 namespace App\Filament\Admin\Resources\Products\Schemas;
 
 use App\Models\Product;
-use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\FontWeight;
+use Filament\Support\Enums\TextSize;
 
 class ProductInfolist
 {
@@ -16,101 +18,134 @@ class ProductInfolist
         return $schema
             ->components([
                 Section::make('Informasi Produk')
-                    ->columns(2)
+                    ->icon('heroicon-o-information-circle')
                     ->schema([
-                        TextEntry::make('sku')
-                            ->label('Kode Barang'),
-                        TextEntry::make('name')
-                            ->label('Nama Produk'),
-                        TextEntry::make('category.name')
-                            ->label('Kategori'),
-                        TextEntry::make('unit')
-                            ->label('Satuan')
-                            ->badge()
-                            ->color(fn (string $state): string => match ($state) {
-                                'pcs' => 'primary',
-                                'box' => 'success',
-                                'rim' => 'warning',
-                                'pack' => 'info',
-                                'set' => 'gray',
-                                default => 'gray',
-                            })
-                            ->formatStateUsing(fn (string $state): string => match ($state) {
-                                'pcs' => 'Pieces',
-                                'box' => 'Box',
-                                'rim' => 'Rim',
-                                'pack' => 'Pack',
-                                'set' => 'Set',
-                                default => $state,
-                            }),
-                        TextEntry::make('min_stock')
-                            ->label('Stok Minimum')
-                            ->numeric(),
-                        TextEntry::make('price')
-                            ->label('Harga Beli')
-                            ->money('IDR'),
+                        Grid::make(['default' => 1, 'sm' => 12])
+                            ->schema([
+                                ImageEntry::make('image')
+                                    ->label('Foto Produk')
+                                    ->hiddenLabel()
+                                    ->height(170)
+                                    ->width(170)
+                                    ->extraImgAttributes([
+                                        'class' => 'rounded-xl object-contain border border-gray-200 bg-white dark:bg-gray-800 p-2 shadow-sm mx-auto sm:mx-0',
+                                    ])
+                                    ->columnSpan(['default' => 12, 'sm' => 3])
+                                    ->visible(fn (?Product $record) => filled($record?->image)),
+
+                                Grid::make(['default' => 2, 'md' => 4])
+                                    ->columnSpan(fn (?Product $record) => filled($record?->image) ? ['default' => 12, 'sm' => 9] : 12)
+                                    ->schema([
+                                        TextEntry::make('name')
+                                            ->label('Nama Produk')
+                                            ->weight(FontWeight::Bold)
+                                            ->size(TextSize::Large)
+                                            ->columnSpanFull(),
+
+                                        TextEntry::make('sku')
+                                            ->label('Kode Barang (SKU)')
+                                            ->badge()
+                                            ->color('gray')
+                                            ->copyable()
+                                            ->icon('heroicon-m-qr-code'),
+
+                                        TextEntry::make('category.name')
+                                            ->label('Kategori')
+                                            ->badge()
+                                            ->icon('heroicon-m-tag')
+                                            ->placeholder('-'),
+
+                                        TextEntry::make('unit')
+                                            ->label('Satuan')
+                                            ->badge()
+                                            ->color('info')
+                                            ->formatStateUsing(fn (?string $state): string => match ($state) {
+                                                'pcs' => 'Pieces (Pcs)',
+                                                'box' => 'Box',
+                                                'rim' => 'Rim',
+                                                'pack' => 'Pack',
+                                                'set' => 'Set',
+                                                default => $state ?? '-',
+                                            }),
+
+                                        TextEntry::make('price')
+                                            ->label('Harga Satuan Beli')
+                                            ->money('IDR')
+                                            ->weight(FontWeight::SemiBold)
+                                            ->icon('heroicon-m-banknotes'),
+                                    ]),
+                            ]),
                     ]),
 
-                Section::make('Stok')
-                    ->columns(3)
+                Section::make('Status Stok & Valuasi Aset')
+                    ->icon('heroicon-o-cube')
+                    ->columns(['default' => 2, 'md' => 4])
                     ->schema([
                         TextEntry::make('stock')
-                            ->label('Stok Tersedia')
-                            ->numeric()
+                            ->label('Stok Saat Ini')
+                            ->size(TextSize::Large)
+                            ->weight(FontWeight::Bold)
+                            ->suffix(fn (?Product $record): string => ' '.strtoupper($record?->unit ?? ''))
                             ->color(fn (?Product $record): string => match (true) {
                                 $record?->isOutOfStock => 'danger',
                                 $record?->isLowStock => 'warning',
                                 default => 'success',
                             })
-                            ->weight(fn (?Product $record): string => match (true) {
-                                $record?->isOutOfStock => 'bold',
-                                $record?->isLowStock => 'bold',
-                                default => 'normal',
-                            }),
-                        TextEntry::make('isLowStock')
-                            ->label('Status Stok')
+                            ->icon('heroicon-m-archive-box'),
+
+                        TextEntry::make('min_stock')
+                            ->label('Batas Minimum')
+                            ->weight(FontWeight::SemiBold)
+                            ->suffix(fn (?Product $record): string => ' '.strtoupper($record?->unit ?? ''))
+                            ->icon('heroicon-m-shield-exclamation')
+                            ->helperText('Batas peringatan restock'),
+
+                        TextEntry::make('stock_status')
+                            ->label('Status Ketersediaan')
                             ->badge()
-                            ->color(fn (bool $state, ?Product $record): string => match (true) {
+                            ->getStateUsing(fn (?Product $record): string => match (true) {
+                                $record?->isOutOfStock => 'Habis (Out of Stock)',
+                                $record?->isLowStock => 'Menipis (Low Stock)',
+                                default => 'Stok Aman (Normal)',
+                            })
+                            ->color(fn (?Product $record): string => match (true) {
                                 $record?->isOutOfStock => 'danger',
                                 $record?->isLowStock => 'warning',
                                 default => 'success',
                             })
-                            ->formatStateUsing(fn (bool $state, ?Product $record): string => match (true) {
-                                $record?->isOutOfStock => 'Out of Stock',
-                                $record?->isLowStock => 'Low Stock',
-                                default => 'Normal',
+                            ->icon(fn (?Product $record): string => match (true) {
+                                $record?->isOutOfStock => 'heroicon-m-x-circle',
+                                $record?->isLowStock => 'heroicon-m-exclamation-triangle',
+                                default => 'heroicon-m-check-circle',
                             }),
-                        IconEntry::make('isOutOfStock')
-                            ->label('Out of Stock')
-                            ->boolean()
-                            ->trueIcon('heroicon-o-x-circle')
-                            ->falseIcon('heroicon-o-check-circle')
-                            ->trueColor('danger')
-                            ->falseColor('success'),
+
+                        TextEntry::make('total_value')
+                            ->label('Total Nilai Aset Stok')
+                            ->money('IDR')
+                            ->weight(FontWeight::Bold)
+                            ->color('success')
+                            ->icon('heroicon-m-calculator')
+                            ->getStateUsing(fn (?Product $record): float => (float) (($record?->stock ?? 0) * ($record?->price ?? 0)))
+                            ->helperText('Stok Saat Ini × Harga Beli'),
                     ]),
 
-                Section::make('Gambar')
-                    ->schema([
-                        ImageEntry::make('image')
-                            ->label('Gambar Produk')
-                            ->height(200)
-                            ->placeholder('Tidak ada gambar'),
-                    ])
-                    ->visible(fn (?Product $record) => $record?->image !== null),
-
-                Section::make('Timestamp')
-                    ->columns(3)
+                Section::make('Waktu Pencatatan')
+                    ->icon('heroicon-o-clock')
+                    ->collapsible()
+                    ->collapsed()
+                    ->columns(['default' => 1, 'md' => 2])
                     ->schema([
                         TextEntry::make('created_at')
-                            ->dateTime()
-                            ->placeholder('-'),
+                            ->label('Didaftarkan Pada')
+                            ->dateTime('d M Y, H:i', timezone: 'Asia/Jakarta')
+                            ->since()
+                            ->helperText(fn (?Product $record): string => $record?->created_at ? $record->created_at->timezone('Asia/Jakarta')->translatedFormat('l, d F Y - H:i').' WIB' : '-'),
+
                         TextEntry::make('updated_at')
-                            ->dateTime()
-                            ->placeholder('-'),
-                        TextEntry::make('deleted_at')
-                            ->dateTime()
-                            ->placeholder('-')
-                            ->visible(fn (Product $record): bool => $record->trashed()),
+                            ->label('Terakhir Diperbarui')
+                            ->dateTime('d M Y, H:i', timezone: 'Asia/Jakarta')
+                            ->since()
+                            ->helperText(fn (?Product $record): string => $record?->updated_at ? $record->updated_at->timezone('Asia/Jakarta')->translatedFormat('l, d F Y - H:i').' WIB' : '-'),
                     ]),
             ]);
     }

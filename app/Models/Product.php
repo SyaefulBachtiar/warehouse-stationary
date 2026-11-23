@@ -47,20 +47,40 @@ class Product extends Model
     {
         static::creating(function (self $product) {
             if (empty($product->sku)) {
-                $category = Category::find($product->category_id);
-                $catCode = $category ? strtoupper(substr($category->code ?? $category->name, 0, 3)) : 'PRD';
-
-                $latest = self::where('sku', 'like', "{$catCode}-%")
-                    ->latest('id')
-                    ->first();
-
-                $sequence = $latest
-                    ? (int) explode('-', $latest->sku)[1] + 1
-                    : 1;
-
-                $product->sku = sprintf('%s-%04d', $catCode, $sequence);
+                $product->sku = self::generateUniqueSku($product->category_id);
             }
         });
+    }
+
+    public static function generateUniqueSku(?int $categoryId = null): string
+    {
+        $category = $categoryId ? Category::find($categoryId) : null;
+        $catCode = $category ? strtoupper(substr($category->code ?? $category->name, 0, 3)) : 'PRD';
+
+        $existingSkus = self::withTrashed()
+            ->where('sku', 'like', "{$catCode}-%")
+            ->pluck('sku');
+
+        $maxSequence = 0;
+        foreach ($existingSkus as $existingSku) {
+            $parts = explode('-', $existingSku);
+            if (isset($parts[1]) && is_numeric($parts[1])) {
+                $num = (int) $parts[1];
+                if ($num > $maxSequence) {
+                    $maxSequence = $num;
+                }
+            }
+        }
+
+        $nextSequence = $maxSequence + 1;
+        $candidate = sprintf('%s-%04d', $catCode, $nextSequence);
+
+        while (self::withTrashed()->where('sku', $candidate)->exists()) {
+            $nextSequence++;
+            $candidate = sprintf('%s-%04d', $catCode, $nextSequence);
+        }
+
+        return $candidate;
     }
 
     public function category(): BelongsTo

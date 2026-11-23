@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\StockMovements;
 
+use App\Filament\Admin\Clusters\StockInventory;
 use App\Filament\Admin\Resources\StockMovements\Pages\CreateStockMovement;
 use App\Filament\Admin\Resources\StockMovements\Pages\ListStockMovements;
 use App\Filament\Admin\Resources\StockMovements\Pages\ViewStockMovement;
@@ -15,17 +16,18 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use UnitEnum;
 
 class StockMovementResource extends Resource
 {
     protected static ?string $model = StockMovement::class;
 
+    protected static ?string $cluster = StockInventory::class;
+
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedArrowsRightLeft;
 
-    protected static UnitEnum|string|null $navigationGroup = 'Transaksi';
+    protected static ?int $navigationSort = 2;
 
-    protected static ?int $navigationSort = 1;
+    protected static ?string $navigationLabel = 'Riwayat Keluar - Masuk';
 
     public static function form(Schema $schema): Schema
     {
