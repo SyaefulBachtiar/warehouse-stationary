@@ -183,7 +183,7 @@ class ProductsTable
 
                             Select::make('reference')
                                 ->label('Supplier / Pemasok')
-                                ->placeholder('Pilih supplier...')
+                                ->placeholder('Pilih...')
                                 ->options(fn () => Supplier::query()->orderBy('name')->pluck('name', 'name'))
                                 ->searchable()
                                 ->preload()
@@ -280,7 +280,7 @@ class ProductsTable
 
                             Select::make('reference')
                                 ->label('Customer / Unit Kerja')
-                                ->placeholder('Pilih customer atau unit kerja...')
+                                ->placeholder('Pilih...')
                                 ->options(fn () => Customer::query()->orderBy('name')->pluck('name', 'name'))
                                 ->searchable()
                                 ->preload()

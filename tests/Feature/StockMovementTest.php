@@ -2,6 +2,7 @@
 
 use App\Filament\Admin\Resources\Products\Pages\ListProducts;
 use App\Filament\Admin\Resources\StockMovements\Pages\CreateStockMovement;
+use App\Filament\Admin\Resources\StockMovements\Pages\ListStockMovements;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
@@ -248,4 +249,31 @@ test('it records stock out via products table quick action with selected custome
         ->and($movement->reference)->toBe('Bagian Keuangan');
 
     expect($product->fresh()->stock)->toBe(12);
+});
+
+test('it renders export csv button and can export stock movements to csv', function () {
+    $product = Product::create([
+        'sku' => 'ATK-0008',
+        'name' => 'Spidol Whiteboard',
+        'category_id' => $this->category->id,
+        'unit' => 'pcs',
+        'min_stock' => 5,
+        'price' => 8000,
+        'stock' => 20,
+    ]);
+
+    StockMovement::create([
+        'product_id' => $product->id,
+        'type' => 'in',
+        'qty' => 20,
+        'unit_price' => 8000,
+        'date' => now()->format('Y-m-d'),
+        'reference' => 'Supplier Utama',
+        'notes' => 'Stok awal',
+    ]);
+
+    Livewire::test(ListStockMovements::class)
+        ->assertActionExists('export')
+        ->callAction('export')
+        ->assertFileDownloaded();
 });

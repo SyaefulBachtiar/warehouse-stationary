@@ -26,8 +26,16 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->brandName('Warehouse AKTI')
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::generateV3Palette('#581819'),
+                'info' => Color::hex('#4e97d1'),
+            ])
+            ->navigationGroups([
+                'Utama',
+                'Master Data',
+                'Transaksi',
+                'Laporan',
             ])
             ->discoverResources(in: app_path('Filament/Admin/Resources'), for: 'App\Filament\Admin\Resources')
             ->discoverPages(in: app_path('Filament/Admin/Pages'), for: 'App\Filament\Admin\Pages')

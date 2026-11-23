@@ -3,7 +3,6 @@
 namespace App\Filament\Admin\Pages\Dashboard;
 
 use Filament\Actions\Action;
-use Illuminate\Support\Facades\Validator;
 use Filament\Forms\Components\DatePicker;
 use Filament\Notifications\Notification;
 use Filament\Pages\Dashboard as BaseDashboard;
@@ -12,10 +11,25 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Validator;
+use UnitEnum;
 
 class Dashboard extends BaseDashboard
 {
     use HasFiltersForm;
+
+    protected static ?string $title = 'Dashboard';
+
+    protected static ?string $navigationLabel = 'Dashboard';
+
+    protected static UnitEnum|string|null $navigationGroup = 'Utama';
+
+    protected static ?int $navigationSort = 1;
+
+    public function getTitle(): string
+    {
+        return 'Dashboard';
+    }
 
     public function mount(): void
     {
@@ -23,7 +37,7 @@ class Dashboard extends BaseDashboard
 
         $this->filters = [
             'start_date' => $saved['start_date']?->format('Y-m-d'),
-            'end_date'   => $saved['end_date']?->format('Y-m-d'),
+            'end_date' => $saved['end_date']?->format('Y-m-d'),
         ];
     }
 
@@ -79,7 +93,7 @@ class Dashboard extends BaseDashboard
             $this->filters ?? [],
             [
                 'start_date' => ['nullable', 'date'],
-                'end_date'   => ['nullable', 'date', 'after_or_equal:start_date'],
+                'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             ],
             [
                 'end_date.after_or_equal' => 'Tanggal akhir tidak boleh lebih awal dari tanggal mulai.',
