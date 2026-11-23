@@ -2,7 +2,10 @@
 
 namespace App\Filament\Admin\Resources\StockMovements\Schemas;
 
+use App\Models\Customer;
 use App\Models\Product;
+use App\Models\Supplier;
+use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -125,22 +128,82 @@ class StockMovementForm
 
                 Section::make('Referensi & Finansial')
                     ->schema([
-                        TextInput::make('reference')
-                            ->label(function (Get $get): string {
+                        Select::make('reference')
+                            ->label(fn (Get $get): string => match ($get('type')) {
+                                'in' => 'Supplier / Pemasok',
+                                'out' => 'Customer / Unit Kerja',
+                                default => 'Referensi',
+                            })
+                            ->placeholder(fn (Get $get): string => match ($get('type')) {
+                                'in' => 'Pilih supplier...',
+                                'out' => 'Pilih customer atau unit kerja...',
+                                default => 'Pilih referensi...',
+                            })
+                            ->options(function (Get $get): array {
                                 return match ($get('type')) {
-                                    'in' => 'Supplier / Pemasok',
-                                    'out' => 'Customer / Unit Kerja',
-                                    default => 'Referensi',
+                                    'in' => Supplier::query()->orderBy('name')->pluck('name', 'name')->toArray(),
+                                    'out' => Customer::query()->orderBy('name')->pluck('name', 'name')->toArray(),
+                                    default => [],
                                 };
                             })
-                            ->placeholder(function (Get $get): string {
-                                return match ($get('type')) {
-                                    'in' => 'Nama supplier, No. Surat Jalan / PO',
-                                    'out' => 'Nama divisi, unit kerja, atau pemesan',
-                                    default => 'Referensi transaksi',
-                                };
+                            ->searchable()
+                            ->preload()
+                            ->prefixIcon(fn (Get $get): string => match ($get('type')) {
+                                'in' => 'heroicon-o-truck',
+                                'out' => 'heroicon-o-user-group',
+                                default => 'heroicon-o-document-text',
                             })
-                            ->maxLength(255),
+                            ->createOptionForm(function (Get $get): array {
+                                if ($get('type') === 'in') {
+                                    return [
+                                        TextInput::make('name')
+                                            ->label('Nama Supplier')
+                                            ->required()
+                                            ->maxLength(255)
+                                            ->placeholder('Contoh: PT Sumber Makmur'),
+                                        TextInput::make('contact')
+                                            ->label('Kontak / No. Telepon')
+                                            ->maxLength(100)
+                                            ->placeholder('Contoh: 08123456789'),
+                                        TextInput::make('address')
+                                            ->label('Alamat')
+                                            ->maxLength(255)
+                                            ->placeholder('Contoh: Jakarta'),
+                                    ];
+                                }
+
+                                return [
+                                    TextInput::make('name')
+                                        ->label('Nama Customer / Unit Kerja')
+                                        ->required()
+                                        ->maxLength(255)
+                                        ->placeholder('Contoh: Divisi Keuangan / SDN 01'),
+                                    TextInput::make('contact')
+                                        ->label('Kontak / Penanggung Jawab')
+                                        ->maxLength(100)
+                                        ->placeholder('Contoh: Bpk. Ahmad (08123456)'),
+                                    TextInput::make('address')
+                                        ->label('Alamat / Lokasi')
+                                        ->maxLength(255)
+                                        ->placeholder('Contoh: Lantai 2 Gedung A'),
+                                ];
+                            })
+                            ->createOptionUsing(function (Get $get, array $data): string {
+                                if ($get('type') === 'in') {
+                                    $supplier = Supplier::create($data);
+
+                                    return $supplier->name;
+                                }
+
+                                $customer = Customer::create($data);
+
+                                return $customer->name;
+                            })
+                            ->createOptionAction(function (Action $action, Get $get) {
+                                $title = $get('type') === 'in' ? 'Tambah Supplier Baru' : 'Tambah Customer / Unit Kerja Baru';
+
+                                return $action->modalHeading($title)->modalWidth('md');
+                            }),
 
                         TextInput::make('unit_price')
                             ->label('Harga Satuan (Rp)')

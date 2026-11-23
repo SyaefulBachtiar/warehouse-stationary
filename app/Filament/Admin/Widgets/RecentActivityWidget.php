@@ -3,11 +3,11 @@
 namespace App\Filament\Admin\Widgets;
 
 use App\Filament\Admin\Pages\Dashboard\DashboardFilterService;
-use App\Models\StockIn;
-use App\Models\StockOut;
+use App\Models\StockMovement;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\On;
 
 class RecentActivityWidget extends BaseWidget
@@ -26,72 +26,56 @@ class RecentActivityWidget extends BaseWidget
     {
         return $table
             ->query(
-                \App\Models\Product::query()->whereRaw('1=0')
+                StockMovement::query()
+                    ->with('product')
+                    ->latest('created_at')
             )
             ->columns([
-                Tables\Columns\IconColumn::make('icon')
+                Tables\Columns\IconColumn::make('type')
                     ->label('')
-                    ->icon(fn ($record) => $record['icon'])
-                    ->color(fn ($record) => $record['color']),
+                    ->icon(fn (string $state): string => match ($state) {
+                        'in' => 'heroicon-o-arrow-down-tray',
+                        'out' => 'heroicon-o-arrow-up-tray',
+                        default => 'heroicon-o-question-mark-circle',
+                    })
+                    ->color(fn (string $state): string => match ($state) {
+                        'in' => 'success',
+                        'out' => 'danger',
+                        default => 'gray',
+                    }),
 
-                Tables\Columns\TextColumn::make('label')
+                Tables\Columns\TextColumn::make('activity')
                     ->label('Aktivitas')
                     ->weight('bold')
-                    ->url(fn ($record) => $record['url'])
+                    ->getStateUsing(fn (StockMovement $record): string => match ($record->type) {
+                        'in' => "Masuk: +{$record->qty} ".($record->product?->unit ?? '').' '.($record->product?->name ?? 'Produk Dihapus'),
+                        'out' => "Keluar: -{$record->qty} ".($record->product?->unit ?? '').' '.($record->product?->name ?? 'Produk Dihapus'),
+                        default => '-',
+                    })
+                    ->url(fn (StockMovement $record): string => route('filament.admin.resources.stock-movements.view', ['record' => $record]))
                     ->openUrlInNewTab(),
 
-                Tables\Columns\TextColumn::make('description')
+                Tables\Columns\TextColumn::make('reference')
                     ->label('Detail')
-                    ->color('gray'),
+                    ->color('gray')
+                    ->default('-'),
 
-                Tables\Columns\TextColumn::make('date')
+                Tables\Columns\TextColumn::make('created_at')
                     ->label('Waktu')
-                    ->dateTime('d M Y H:i')
-                    ->since(),
+                    ->dateTime('d M Y, H:i', timezone: 'Asia/Jakarta')
+                    ->timezone('Asia/Jakarta')
+                    ->since()
+                    ->description(fn (StockMovement $record): string => $record->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i').' WIB'),
             ])
-            ->records(fn () => $this->getActivities())
-            ->paginated(false)
-            ->defaultSort('date', 'desc');
+            ->defaultSort('created_at', 'desc')
+            ->paginated(false);
     }
 
-    protected function getActivities(): \Illuminate\Support\Collection
+    public function getFilteredTableQuery(): Builder
     {
-        $filters = DashboardFilterService::getFilters();
+        $query = parent::getFilteredTableQuery();
+        DashboardFilterService::applyDateFilter($query, 'date');
 
-        $stockInsQuery = StockIn::query()->latest('created_at');
-        DashboardFilterService::applyDateFilter($stockInsQuery, 'date');
-        $stockIns = $stockInsQuery
-            ->limit(5)
-            ->get()
-            ->map(fn ($item) => [
-                'type' => 'in',
-                'icon' => 'heroicon-o-arrow-path',
-                'color' => 'success',
-                'label' => "Barang Masuk: {$item->code}",
-                'description' => "{$item->supplier?->name} • {$item->items->count()} item",
-                'date' => $item->created_at,
-                'url' => \App\Filament\Admin\Resources\StockIns\StockInResource::getUrl('view', ['record' => $item]),
-            ]);
-
-        $stockOutsQuery = StockOut::query()->latest('created_at');
-        DashboardFilterService::applyDateFilter($stockOutsQuery, 'date');
-        $stockOuts = $stockOutsQuery
-            ->limit(5)
-            ->get()
-            ->map(fn ($item) => [
-                'type' => 'out',
-                'icon' => 'heroicon-o-arrow-up-tray',
-                'color' => 'danger',
-                'label' => "Barang Keluar: {$item->code}",
-                'description' => "{$item->customer?->name} • {$item->items->count()} item",
-                'date' => $item->created_at,
-                'url' => \App\Filament\Admin\Resources\StockOuts\StockOutResource::getUrl('view', ['record' => $item]),
-            ]);
-
-        return $stockIns
-            ->concat($stockOuts)
-            ->sortByDesc('date')
-            ->take(10)
-            ->values();
+        return $query->limit(10);
     }
 }

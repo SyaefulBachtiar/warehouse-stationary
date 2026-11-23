@@ -2,8 +2,10 @@
 
 namespace App\Filament\Admin\Widgets;
 
-use App\Filament\Admin\Pages\Dashboard\DashboardFilterService;
 use App\Models\Product;
+use Filament\Actions\Action;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
@@ -26,10 +28,9 @@ class LowStockWidget extends BaseWidget
         return $table
             ->query(
                 Product::query()
-                    ->join('stocks', 'products.id', '=', 'stocks.product_id')
-                    ->whereRaw('stocks.qty_available <= products.min_stock')
-                    ->select('products.*', 'stocks.qty_available')
-                    ->orderByRaw('(stocks.qty_available / NULLIF(products.min_stock, 0)) ASC')
+                    ->whereColumn('stock', '<=', 'min_stock')
+                    ->with('category')
+                    ->orderByRaw('(stock / NULLIF(min_stock, 0)) ASC')
             )
             ->columns([
                 Tables\Columns\TextColumn::make('sku')
@@ -45,20 +46,67 @@ class LowStockWidget extends BaseWidget
                     ->label('Kategori')
                     ->badge(),
 
-                Tables\Columns\TextColumn::make('qty_available')
-                    ->label('Stok Tersedia')
+                Tables\Columns\TextColumn::make('unit')
+                    ->label('Satuan')
+                    ->badge(),
+
+                Tables\Columns\TextColumn::make('stock')
+                    ->label('Stok Saat Ini')
                     ->numeric()
-                    ->color('danger')
+                    ->color(fn ($state, $record) => $state === 0 ? 'danger' : 'warning')
                     ->weight('bold'),
 
                 Tables\Columns\TextColumn::make('min_stock')
                     ->label('Min Stok')
                     ->numeric(),
 
-                Tables\Columns\TextColumn::make('unit.name')
-                    ->label('Satuan'),
+                Tables\Columns\TextColumn::make('price')
+                    ->label('Harga')
+                    ->money('IDR')
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->defaultSort('qty_available', 'asc')
+            ->actions([
+                Action::make('quickRestock')
+                    ->label('Stock In')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->color('success')
+                    ->form([
+                        TextInput::make('qty')
+                            ->label('Jumlah')
+                            ->numeric()
+                            ->minValue(1)
+                            ->required()
+                            ->placeholder('Masukkan jumlah'),
+                        TextInput::make('unit_price')
+                            ->label('Harga Satuan')
+                            ->numeric()
+                            ->minValue(0)
+                            ->step(100)
+                            ->prefix('Rp')
+                            ->placeholder('Harga beli per unit'),
+                    ])
+                    ->action(function (Product $record, array $data): void {
+                        $record->stockMovements()->create([
+                            'type' => 'in',
+                            'qty' => $data['qty'],
+                            'unit_price' => $data['unit_price'] ?? $record->price,
+                            'date' => now(),
+                            'reference' => 'Quick Restock dari Dashboard',
+                            'notes' => 'Ditambahkan via Quick Restock di Low Stock Widget',
+                        ]);
+
+                        $record->increment('stock', $data['qty']);
+
+                        Notification::make()
+                            ->title('Stok ditambahkan')
+                            ->body("{$data['qty']} {$record->unit} {$record->name} berhasil ditambahkan.")
+                            ->success()
+                            ->send();
+
+                        $this->refreshWidget();
+                    }),
+            ])
+            ->defaultSort('stock', 'asc')
             ->paginated(false);
     }
 }

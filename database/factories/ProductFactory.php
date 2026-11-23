@@ -35,6 +35,7 @@ class ProductFactory extends Factory
             'category_id' => Category::inRandomOrder()->first()?->id ?? Category::factory(),
             'unit' => fake()->randomElement(['pcs', 'box', 'rim', 'pack', 'set']),
             'min_stock' => fake()->numberBetween(5, 50),
+            'stock' => fake()->numberBetween(0, 200),
             'price' => fake()->randomFloat(2, 1000, 500000),
             'image' => null,
         ];

@@ -117,6 +117,7 @@ class StockMovementsTable
                 TextColumn::make('created_at')
                     ->label('Dicatat')
                     ->dateTime('d/m/Y H:i')
+                    ->timezone('Asia/Jakarta')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])

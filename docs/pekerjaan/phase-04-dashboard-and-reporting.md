@@ -97,13 +97,13 @@ Memperbarui seluruh widget analitik di **Dashboard** dan halaman **Laporan Stok 
 ---
 
 ## 3. Checklist Eksekusi Phase 4
-- [ ] Refactor `StockSummaryWidget.php` (metrik berbasis `products.stock` & `stock_movements`)
-- [ ] Refactor `LowStockWidget.php` (query kolom `stock` & tambah quick restock action)
-- [ ] Refactor `RecentActivityWidget.php` (baca dari `StockMovement` & integrasi filter tanggal)
-- [ ] Refactor `StockReport.php` (query produk, kolom nilai aset, filter status)
-- [ ] Implementasi ekspor data laporan inventaris ke format CSV/Excel
-- [ ] Verifikasi filter tanggal dashboard bekerja reaktif pada widget
-- [ ] Uji coba akses dashboard dan halaman laporan bebas error
+- [x] Refactor `StockSummaryWidget.php` (metrik berbasis `products.stock` & `stock_movements`)
+- [x] Refactor `LowStockWidget.php` (query kolom `stock` & tambah quick restock action)
+- [x] Refactor `RecentActivityWidget.php` (baca dari `StockMovement` & integrasi filter tanggal)
+- [x] Refactor `StockReport.php` (query produk, kolom nilai aset, filter status)
+- [x] Implementasi ekspor data laporan inventaris ke format CSV/Excel
+- [x] Verifikasi filter tanggal dashboard bekerja reaktif pada widget
+- [x] Uji coba akses dashboard dan halaman laporan bebas error
 
 ---
 
