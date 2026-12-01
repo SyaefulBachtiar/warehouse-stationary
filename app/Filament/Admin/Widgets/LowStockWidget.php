@@ -100,6 +100,7 @@ class LowStockWidget extends BaseWidget
             ->emptyStateDescription('Tidak ada barang yang menipis atau habis saat ini.')
             ->emptyStateIcon('heroicon-o-check-circle')
             ->defaultSort('stock', 'asc')
-            ->paginated(false);
+            ->paginated([5, 10, 25])
+            ->defaultPaginationPageOption(5);
     }
 }
