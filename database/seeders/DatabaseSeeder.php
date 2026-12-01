@@ -15,14 +15,20 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // Create admin user
-        $admin = User::factory()->create([
-            'name' => 'Admin Warehouse',
-            'email' => 'admin@warehouse.local',
-            'password' => bcrypt('password'),
-        ]);
+        $admin = User::firstOrCreate(
+            ['username' => 'admin'],
+            [
+                'name' => 'Admin Warehouse',
+                'email' => 'admin@warehouse.local',
+                'password' => bcrypt('password'),
+            ]
+        );
 
         // Create master data
         $this->createMasterData();
+
+        // Seed products from assets warehouse
+        $this->call(AssetWarehouseProductSeeder::class);
 
         // Create transactions with stock updates
         $this->createTransactions($admin);
